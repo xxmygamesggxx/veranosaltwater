@@ -38,6 +38,8 @@ const DENSITY = {   // people per km², scaled up so the islands read like a rea
   // Isla Esmeralda
   'Costa Esmeralda': 9800, 'Puerto Real': 12000, 'Villa Esmeralda': 8200, 'Esmeralda Harbor': 2400, 'Playa Esmeralda': 1400, 'Aeropuerto Esmeralda': 240,
   'Esmeralda Golf Club': 70, 'Isla Esmeralda': 160, 'Bosque Esmeralda': 25, 'Fortaleza del Coral': 20, 'Cerro Esmeralda': 6,
+  'Universidad de Esmeralda': 5200, 'Plaza Las Palmas': 1500, 'Estadio Esmeralda': 400, 'Pista Esmeralda': 120, 'Campamento La Ceiba': 30,
+  'Cueva de los Murciélagos': 2,
   // Ciudad Celeste
   'Celeste Downtown': 26000, 'Celeste Heights': 15500, 'Celeste West End': 14000, 'Marina Celeste': 12500, 'Celeste Gate': 9000, 'Torre Celeste Plaza': 3200, 'Celeste Promenade': 1500,
   'Celeste Sky Port': 450,
