@@ -645,6 +645,7 @@ function updateMall(dt) {
     };
   }
   if (!open && guard && !guard.removed) { guard.remove(); guard = null; }
+  if (!open) for (const q of shoppers) if (q.mode !== 'leave') shopperNext(q);   // closing time: everyone heads for the doors
   const want = open ? (hourNow() > 17 ? 26 : 18) : 0;
   const playerInside = p.x > V.box.x0 && p.x < V.box.x1 && p.z > V.box.z0 && p.z < V.box.z1;
   if (shoppers.length < want && Math.random() < dt * 1.5) spawnShopper(playerInside || d < 60);
@@ -823,6 +824,7 @@ function updateUni(dt) {
   const p = ppos(), d = Math.hypot(p.x - V.quad[0], p.z - V.quad[1]);
   for (let i = students.length - 1; i >= 0; i--) { const q = students[i]; if (q.removed || q.dead) { if (q.seat) q.seat.who = null; students.splice(i, 1); } }
   if (d > 220) { if (students.length) { for (const q of students) { if (q.seat) q.seat.who = null; q.remove(); } students.length = 0; } return; }
+  if (!uniOpen()) for (const q of students) if (!q.buddyOf && q.mode !== 'out') studentNext(q);   // the campus empties at night
   const want = uniOpen() ? (lectureTime() ? 22 : 30) : 0;
   if (students.length < want && Math.random() < dt * 1.2) spawnStudent();
 }
