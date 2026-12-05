@@ -1,0 +1,5 @@
+# machine-specific launcher settings (Blender's Python path on this PC)
+.claude/
+__pycache__/
+*.pyc
+.env

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SALTWATER — Verano City</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; user-select: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { display: none; position: fixed; inset: 0; pointer-events: none; }
+  .shadow { text-shadow: 0 2px 3px #000, 0 0 2px #000; }
+  #topright { position: absolute; top: 18px; right: 26px; text-align: right; }
+  #weapon { font: 700 18px 'Segoe UI', Arial; letter-spacing: 1px; opacity: .95; }
+  #weapon b { font-size: 26px; margin-left: 8px; }
+  #weapon small { opacity: .7; font-size: 15px; }
+  #money { font: 800 34px 'Segoe UI', Arial; color: #8fe39a; letter-spacing: 1px; margin-top: 4px; }
+  #stars { font-size: 30px; letter-spacing: 3px; margin-top: 2px; }
+  #stars span { color: rgba(255,255,255,.18); -webkit-text-stroke: 1px rgba(0,0,0,.6); }
+  #stars span.on { color: #f5f5f5; text-shadow: 0 0 6px #fff8; }
+  #stars span.dim { color: rgba(255,255,255,.35); }
+  #stars.pulse { animation: pulse .7s ease 2; }
+  @keyframes pulse { 50% { transform: scale(1.25); } }
+  #mapwrap { position: absolute; left: 22px; bottom: 22px; width: 220px; }
+  #minimap { width: 220px; height: 220px; display: block; filter: drop-shadow(0 3px 6px #000a); }
+  .bar { height: 9px; background: rgba(0,0,0,.55); border: 1px solid rgba(0,0,0,.8); margin-top: 6px; border-radius: 2px; overflow: hidden; }
+  .bar div { height: 100%; transition: width .2s; }
+  #hpbar { background: linear-gradient(#5fd068, #2f8f3a); }
+  #arbar { background: linear-gradient(#7fb6ff, #3366cc); }
+  #area { position: absolute; right: 28px; bottom: 26px; font: italic 700 26px Georgia, serif; opacity: .9; }
+  #speed { position: absolute; right: 28px; bottom: 64px; font: 800 30px 'Segoe UI'; display: none; }
+  #speed small { font-size: 14px; opacity: .7; }
+  #speed .carname { font: 700 13px 'Segoe UI'; opacity: .75; letter-spacing: 1px; text-transform: uppercase; }
+  #speed .nitro { width: 120px; height: 6px; margin: 4px 0 0 auto; background: rgba(0,0,0,.55); border: 1px solid #000; }
+  #speed .nitro div { height: 100%; background: linear-gradient(90deg, #39c6ff, #b06bff); }
+  #job { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: rgba(0,0,0,.6); border: 1px solid #ffd23f66; padding: 6px 16px; border-radius: 6px; font-size: 16px; display: none; text-align: center; }
+  #job b { color: #ffd23f; }
+  #prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(0,0,0,.6); padding: 8px 16px; border-radius: 6px; font-size: 17px; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+  #prompt b { display: inline-block; background: #fff; color: #000; border-radius: 3px; padding: 0 6px; margin-right: 4px; }
+  #notify { position: absolute; left: 22px; top: 18px; width: 420px; }
+  .note { background: rgba(0,0,0,.62); border-left: 3px solid #e8b13a; padding: 8px 12px; margin-bottom: 6px; font-size: 15px; border-radius: 3px; transition: opacity .6s; }
+  .note.fade { opacity: 0; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%,-50%); display: none; }
+  #cross:before, #cross:after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+  #cross:before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #cross:after { top: 10px; left: 0; height: 2px; width: 22px; }
+  #cross.dot { width: 8px; height: 8px; }
+  #cross.dot:before { left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; }
+  #cross.dot:after { display: none; }
+  #shiftlock { position: absolute; left: 250px; bottom: 26px; display: none; background: rgba(0,0,0,.6); border: 1px solid #e8b13a; color: #e8b13a; font: 800 13px 'Segoe UI'; letter-spacing: 1px; padding: 4px 10px; border-radius: 4px; }
+  #big { position: fixed; left: 0; right: 0; top: 40%; text-align: center; font: 900 110px Georgia, serif; letter-spacing: 6px; opacity: 0; transition: opacity .8s; text-shadow: 0 4px 18px #000; pointer-events: none; }
+  #big.show { opacity: 1; }
+  #progress { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); width: 320px; display: none; text-align: center; }
+  #progress .bar { height: 12px; }
+  #progfill { background: linear-gradient(#ffd45e, #d18a1a); width: 0; }
+  #bubbles { position: absolute; inset: 0; overflow: hidden; }
+  .bubble { position: absolute; left: 0; top: 0; background: rgba(255,255,255,.93); color: #111; padding: 5px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; max-width: 240px; text-align: center; box-shadow: 0 2px 6px #0007; }
+  .bubble:after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: rgba(255,255,255,.93); }
+  .panel { position: fixed; left: 50%; transform: translateX(-50%); background: rgba(12,14,18,.9); border: 1px solid #ffffff22; border-radius: 8px; padding: 16px 20px; display: none; pointer-events: auto; box-shadow: 0 10px 40px #000a; }
+  #dialog { bottom: 150px; width: 560px; }
+  #dname { color: #e8b13a; font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+  #dtext { font-size: 19px; margin: 8px 0 12px; line-height: 1.35; }
+  .opt { padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 16px; display: flex; gap: 10px; align-items: center; }
+  .opt:hover { background: #ffffff18; }
+  .opt b { background: #fff; color: #000; border-radius: 3px; padding: 0 7px; font-size: 14px; }
+  .opt span { margin-left: auto; color: #8fe39a; font-weight: 700; }
+  .opt.poor span { color: #d65a5a; }
+  #menu { top: 14%; width: 500px; }
+  #mitems { max-height: 64vh; overflow-y: auto; }
+  #mtitle { font: 900 22px Impact, 'Arial Black', sans-serif; letter-spacing: 1px; margin-bottom: 10px; color: #e8b13a; }
+  .hint { opacity: .6; font-size: 13px; margin-top: 10px; }
+  #start, #pause { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(ellipse at center, rgba(10,20,30,.55), rgba(0,0,0,.92)); z-index: 10; }
+  #pause { display: none; cursor: pointer; }
+  h1 { font: 900 80px Impact, 'Arial Black', sans-serif; margin: 0; letter-spacing: 8px; background: linear-gradient(#ffe7a3, #e2742b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 10px #000); }
+  .sub { font: italic 24px Georgia, serif; opacity: .85; margin-bottom: 28px; }
+  .controls { display: grid; grid-template-columns: auto auto auto auto; gap: 3px 18px; font-size: 13.5px; max-width: 1100px; background: rgba(0,0,0,.45); padding: 16px 24px; border-radius: 8px; margin-bottom: 26px; }
+  .controls b { color: #e8b13a; text-align: right; }
+  @media (max-width: 1150px) { .controls { grid-template-columns: auto auto; font-size: 12.5px; } }
+  #start { overflow-y: auto; justify-content: safe center; padding: 20px 0; box-sizing: border-box; }
+  #startbtn { display: none; font: 800 22px 'Segoe UI'; padding: 14px 46px; border: 0; border-radius: 6px; background: #e8b13a; color: #111; cursor: pointer; letter-spacing: 2px; }
+  #startbtn:hover { background: #ffd060; }
+  #loading { width: 360px; text-align: center; }
+  #loading .bar { height: 8px; }
+  #loadfill { width: 0; background: #e8b13a; }
+  /* loading screen: island shots, place name bottom left, progress bottom right */
+  #loadscreen { position: fixed; inset: 0; z-index: 11; background: #0b0f14; display: block; opacity: 1; overflow: hidden; }
+  #loadscreen .ls-img { position: absolute; inset: 0; background-size: cover; background-position: center 42%; opacity: 0; transition: opacity 1.4s ease; transform: scale(1.04); animation: lsdrift 14s ease-in-out infinite alternate; }
+  @keyframes lsdrift { from { transform: scale(1.04) translateX(-0.6%); } to { transform: scale(1.09) translateX(0.6%); } }
+  #loadscreen .ls-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.78) 0%, rgba(0,0,0,.25) 24%, rgba(0,0,0,0) 45%), linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0) 18%); }
+  #lslogo { position: absolute; top: 28px; left: 40px; font: 900 34px Impact, 'Arial Black', sans-serif; letter-spacing: 5px; background: linear-gradient(#ffe7a3, #e2742b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 6px #000); }
+  #lsplace { position: absolute; left: 40px; bottom: 34px; color: #fff; text-shadow: 0 2px 8px #000; transition: opacity 1s ease; }
+  #lsname { font: 900 46px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; text-transform: uppercase; line-height: 1; }
+  #lsisland { font: italic 22px Georgia, serif; opacity: .9; margin-top: 6px; }
+  #lsstatus { position: absolute; right: 40px; bottom: 40px; width: 280px; color: #fff; text-align: right; font: 600 14px 'Segoe UI', sans-serif; text-shadow: 0 1px 4px #000; }
+  #lsstatus .lsbar { height: 5px; background: rgba(255,255,255,.18); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  #lsfill { height: 100%; width: 0; background: #e8b13a; transition: width .3s; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="topright" class="shadow">
+    <div id="weapon">FISTS</div>
+    <div id="money">$0</div>
+    <div id="stars"></div>
+  </div>
+  <div id="notify"></div>
+  <div id="mapwrap">
+    <canvas id="minimap" width="220" height="220"></canvas>
+    <div class="bar"><div id="hpbar" style="width:100%"></div></div>
+    <div class="bar" style="display:none"><div id="arbar" style="width:0"></div></div>
+  </div>
+  <div id="speed" class="shadow"></div>
+  <div id="area" class="shadow"></div>
+  <div id="prompt"></div>
+  <div id="cross"></div>
+  <div id="shiftlock">SHIFT LOCK</div>
+  <div id="job" class="shadow"></div>
+  <div id="progress"><div id="proglabel" class="shadow"></div><div class="bar"><div id="progfill"></div></div></div>
+  <div id="bubbles"></div>
+  <div id="dialog" class="panel"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div>
+  <div id="menu" class="panel"><div id="mtitle"></div><div id="mitems"></div></div>
+</div>
+<div id="big"></div>
+<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s;pointer-events:none;z-index:9"></div>
+
+<div id="start">
+  <h1>SALTWATER</h1>
+  <div class="sub">Verano City</div>
+  <div class="controls">
+    <b>WASD</b><span>Move / drive</span>
+    <b>Mouse</b><span>Look (arrow keys also work)</span>
+    <b>Shift</b><span>Toggle shift lock (face where the camera looks)</span>
+    <b>Alt</b><span>Sprint</span>
+    <b>Shift (in car)</b><span>Nitro boost (buy a nitro kit at a garage)</span>
+    <b>J</b><span>Start / quit a courier delivery job</span>
+    <b>Map: V / W</b><span>Car dealer (buy cars) / QuickFix garage (drive in: repair, respray, tuning)</span>
+    <b>Space</b><span>Jump / handbrake</span>
+    <b>Left click</b><span>Punch / shoot</span>
+    <b>Right click</b><span>Aim (aim at a cashier to rob the store)</span>
+    <b>E</b><span>Get in / out of cars, boats, planes; carjack, shop, steal</span>
+    <b>T</b><span>Talk to people (punch a cop to break an arrest)</span>
+    <b>Tab (hold)</b><span>Weapon wheel: move the mouse to a weapon, release Tab</span>
+    <b>I</b><span>Inventory (weapons, ammo, snacks)</span>
+    <b>C</b><span>Phone: map &amp; waypoints, messages, weather, census, flights, bank</span>
+    <b>1–9 / Q</b><span>Pick / cycle weapons</span>
+    <b>R</b><span>Reload</span>
+    <b>H</b><span>Horn</span>
+    <b>Planes</b><span>W/S throttle, arrows/mouse pitch, A/D roll</span>
+    <b>Helicopters</b><span>Space up, Shift down, W/S tilt, A/D turn</span>
+    <b>Boats / surf</b><span>W/S, A/D • face the beach as a wave reaches you, Space for tricks</span>
+    <b>P / Esc</b><span>Pause</span>
+    <b>Q (in a car)</b><span>Radio: next station / off</span>
+    <b>Right + left click (car)</b><span>Drive-by: aim out the window and shoot</span>
+    <b>Y</b><span>Start a street race (stop at a blue flag)</span>
+    <b>K</b><span>Taxi / ambulance duty (in a Verano Cab or ambulance)</span>
+    <b>X</b><span>Cast a fishing rod (on a pier)</span>
+    <b>Missions</b><span>Story jobs arrive as texts: answer in the phone's Messages</span>
+  </div>
+  <div id="redeem" style="display:flex;gap:8px;align-items:center;margin:-12px 0 18px;font-size:14px">
+    <input id="redeemcode" placeholder="Redeem code" maxlength="24" autocomplete="off" spellcheck="false" style="background:#0008;border:1px solid #fff4;color:#fff;padding:7px 10px;border-radius:4px;font:14px 'Segoe UI';width:150px">
+    <button id="redeembtn" style="background:#fff2;border:1px solid #fff5;color:#fff;padding:7px 14px;border-radius:4px;cursor:pointer;font:600 14px 'Segoe UI'">Redeem</button>
+    <span id="redeemmsg" style="opacity:.85"></span>
+  </div>
+  <div id="loading"><div id="loadtext">Building the city…</div><div class="bar"><div id="loadfill"></div></div></div>
+  <button id="startbtn">PLAY</button>
+  <button id="resetsave" style="display:none;margin-top:12px;background:none;border:1px solid #fff5;color:#fffa;padding:6px 14px;border-radius:4px;cursor:pointer;font-size:13px">Start a new game (delete save)</button>
+</div>
+<div id="loadscreen"><div class="ls-img"></div><div class="ls-img"></div><div class="ls-shade"></div>
+  <div id="lslogo">SALTWATER</div>
+  <div id="lsplace"><div id="lsname"></div><div id="lsisland"></div></div>
+  <div id="lsstatus"><div id="lstext">Loading…</div><div class="lsbar"><div id="lsfill"></div></div></div>
+</div>
+<script>
+  // show a shot straight away, before the game's scripts have downloaded (js/loadscreen.js takes over from here)
+  (function () {
+    var S = [['img/loading/celeste-sea-bridge.jpg', 'Celeste Sea Bridge', 'Ciudad Celeste'], ['img/loading/westwood.jpg', 'Westwood', 'Gran Solana']];
+    var i = Math.floor(Math.random() * S.length); window.__lsIdx = i;
+    var l = document.querySelectorAll('#loadscreen .ls-img')[0];
+    l.style.backgroundImage = 'url("' + S[i][0] + '")'; l.style.opacity = 1;
+    document.getElementById('lsname').textContent = S[i][1]; document.getElementById('lsisland').textContent = S[i][2];
+  })();
+</script><div id="pause"><h1 style="font-size:64px">PAUSED</h1><div class="sub">Click to resume</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
