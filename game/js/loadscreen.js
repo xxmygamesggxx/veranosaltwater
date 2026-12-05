@@ -13,11 +13,21 @@ function showShot(i) {
   const s = SHOTS[i], layers = document.querySelectorAll('#loadscreen .ls-img');
   if (!layers.length) return;
   layer = 1 - layer;
-  layers[layer].style.backgroundImage = `url("${s.img}")`;
-  layers[layer].style.opacity = 1; layers[1 - layer].style.opacity = 0;
-  $('lsname').textContent = s.name; $('lsisland').textContent = s.where;
-  const pl = $('lsplace'); pl.style.opacity = 0; requestAnimationFrame(() => { pl.style.opacity = 1; });
+  const inL = layers[layer];
+  inL.style.backgroundImage = `url("${s.img}")`;
+  inL.style.opacity = 1; layers[1 - layer].style.opacity = 0;
+  // the place name changes only once its picture is on screen: fade the old name out now, the new one in when the
+  // crossfade ends (a timer backs that up; a hidden page never ends a CSS transition)
+  const pl = $('lsplace'), my = ++swap;
+  pl.style.opacity = 0;
+  const label = () => {
+    if (my !== swap) return; swap++;
+    $('lsname').textContent = s.name; $('lsisland').textContent = s.where; pl.style.opacity = 1;
+  };
+  inL.addEventListener('transitionend', label, { once: true });
+  setTimeout(label, 1500);
 }
+let swap = 0;
 export const LoadScreen = {
   show(text = 'Loading…') {
     const el = $('loadscreen'); if (!el) return;
