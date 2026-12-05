@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, pick } from './game.js';
 import { blocks, blockAt, ringPoint, nearestRingS } from './world.js';
 import { ES_SPOTS, esHeight } from './esmeralda.js';
+import { VEN } from './esmeraldavenues.js';
 import { CAP_SPOTS } from './esmeraldacap.js';
 import { BOARDWALK as BW } from './esmeraldacoastdata.js';
 
@@ -28,6 +29,14 @@ const nowMin = () => 540 + G.time + (G.clockOffset || 0);              // absolu
 const hourNow = () => (((nowMin() / 60) % 24) + 24) % 24;
 const dayNo = () => Math.floor(nowMin() / 1440);
 const isSunday = () => dayNo() % 7 === 0;
+const weekday = () => dayNo() % 7 !== 0 && dayNo() % 7 !== 6;
+// a CD Esmeralda home match from 50 min before kick-off to 1 h after (esmeraldavenueslife.js keeps the fixtures)
+function matchSoon() {
+  const D = G.esVenuesDbg; if (!D || !D.kickoffsOn) return null;
+  const n = nowMin();
+  for (const ko of [...D.kickoffsOn(dayNo() - 1), ...D.kickoffsOn(dayNo())]) if (n > ko - 100 && n < ko + 60) return ko;
+  return null;
+}
 const inWin = (h, a, b) => { a = ((a % 24) + 24) % 24; b = ((b % 24) + 24) % 24; return a <= b ? h >= a && h < b : h >= a || h < b; };
 const untilHour = (hh) => { const n = nowMin(); let m = (((hh * 60 - (n % 1440)) % 1440) + 1440) % 1440; if (m < 0.5) m = 1440; return n + m; };
 // a stable random number per person and purpose, so a person keeps their home, job and habits when met again
@@ -226,6 +235,20 @@ function buildPlaces() {
     seat('coast', (b.minX + b.maxX) / 2, bz - 0.05, 0, -1, 'a bench on the Paseo Marítimo');
   }
   for (const h of ES_SPOTS.hotels || []) if (h.z < -650) CHATS.coast.push({ x: h.x + 6, z: (BW.z0 + BW.z1) / 2, label: 'on the Paseo Marítimo', who: [null, null, null] });
+  // ---- the venues (esmeraldavenues.js) lie off the street rings: a door with a longer walk from the nearest ring
+  // (the paths were checked clear of colliders); inside the stadium they are part of the crowd
+  const route = (cl, name, pts) => { const a = anchor(cl, pts[0][0], pts[0][1]), e = pts[pts.length - 1]; return a ? { name, cl, x: e[0], z: e[1], b: a.b, s: a.s, via: pts.slice(1), far: true } : null; };   // far: a long walk, so the stay counts from arrival
+  if (VEN.mall) DOORS.mall = route('town', 'Plaza Las Palmas', [[-579, -323], [-581, -317], [-581, -300], [-587, -296], [-587, -292.5], [-587, -287]]);
+  if (VEN.stadium) DOORS.stadium = route('cap', 'the Estadio Esmeralda', [[-855, -235], [-855, -244], [-855, -256], [-855, -263.5]]);
+  if (VEN.uni) {
+    const QX = VEN.uni.quad[0], toQuad = [[-750, -159], [-742, -160], [-722, -160], [-704, -160], [-684, -159.5], [-670, -159], [-655, -159]];
+    DOORS.uniBib = route('cap', 'the Biblioteca Central', [...toQuad, [-645, -175], [QX, -186.5]]);
+    DOORS.uniRect = route('cap', 'the Rectorado', [...toQuad, [-645, -145], [QX, -129.5]]);
+    DOORS.uniHum = route('cap', 'the Facultad de Humanidades', [...toQuad, [-645, -166], [-620, -166], [-611.5, -159]]);
+    DOORS.uniSci = route('cap', 'the Facultad de Ciencias del Mar', [...toQuad, [-657, -178], [-659.2, -186]]);
+    DOORS.uniBiz = route('cap', 'the Facultad de Negocios y Turismo', [...toQuad, [-657, -140], [-659.2, -132]]);
+    DOORS.faculties = [DOORS.uniHum, DOORS.uniSci, DOORS.uniBiz].filter(Boolean);
+  }
   // ---- shops and bus stops in each area
   for (const sh of G.shops || []) { if (!sh.door || !sh.inside || !sh.inside.length) continue; const b = (sh.block && sh.block.rtC) ? sh.block : blockAt(sh.door.in[0], sh.door.in[1]); const c = b && b.rtC; if (c) SHOPS[c].push(sh); }
   for (const st of (G.esTransit && G.esTransit.stops) || []) {
@@ -244,6 +267,8 @@ const JOBS = {
     { t: 'receptionist at {hotel}', bus: 'coast', a: 7, b: 15, w: 1.2 },
     { t: 'teller at the Banco Nacional in Puerto Real', bus: 'cap', a: 8, b: 16, w: 0.6 },
     { t: 'fisherman out of Puerto Pescador', bus: 'pescador', a: 5, b: 12, w: 0.8 },
+    { t: 'shop assistant at Plaza Las Palmas', door: 'mall', a: 10, b: 18, w: 0.5 },
+    { t: 'projectionist at the Cine Las Palmas', door: 'mall', a: 15, b: 23, w: 0.25 },
   ],
   cap: [
     { t: 'civil servant at the Palacio de Gobierno', door: 'capitol', a: 8, b: 16 },
@@ -253,6 +278,9 @@ const JOBS = {
     { t: 'barista at the café cart on the Malecón', stand: 'barista', a: 7, b: 15 },
     { t: 'receptionist at the Hotel Real', door: 'hotelreal', a: 14, b: 22 },
     { t: 'croupier at the Casino Esmeralda', bus: 'coast', a: 18, b: 26 },
+    { t: 'lecturer at the Universidad de Esmeralda', door: 'uniHum', a: 9, b: 17, w: 0.6 },
+    { t: 'librarian at the Biblioteca Central', door: 'uniBib', a: 8, b: 16, w: 0.35 },
+    { t: 'groundsman at the Estadio Esmeralda', door: 'stadium', a: 7, b: 15, w: 0.35 },
   ],
   coast: [
     { t: 'receptionist at {hotel}', door: 'hotel', a: 7, b: 15 },
@@ -278,6 +306,7 @@ function makeProfile(p, cl, visitor) {
   rt.bed = r(3) < 0.15 ? 24.5 + r(4) * 1.5 : 21.5 + r(2) * 2.5;          // a few night owls
   rt.devout = cl === 'town' && r(5) < 0.3;
   rt.siesta = cl === 'town' && r(6) < 0.35;
+  rt.fan = cl === 'cap' && r(17) < 0.45;                                  // follows CD Esmeralda (goes to home matches)
   const known = G.npcMemory && G.npcMemory.has(id) && p.job;              // already told the player what they do
   const L = JOBS[cl];
   if (!known && r(7) < 0.7) {
@@ -343,7 +372,7 @@ function seatVia(st, p) {
   return [[st.x + rx * side - fx * 0.6, st.z + rz * side - fz * 0.6], [st.x + rx * side + fx * 1.0, st.z + rz * side + fz * 1.0], front];
 }
 const mk = (p, kind, tx, tz, o) => { const a = anchor(p.rt.cl, tx, tz); return a ? { kind, b: a.b, s: a.s, via: [], ...o } : null; };
-function insideAct(p, d, until, doing) { return d ? { kind: 'inside', b: d.b, s: d.s, via: d.via.slice(), until, doing, place: d.name } : null; }
+function insideAct(p, d, until, doing) { return d ? { kind: 'inside', b: d.b, s: d.s, via: d.via.slice(), until, doing, place: d.name, far: d.far, stay: d.far && until ? until - nowMin() : 0 } : null; }
 function seatAct(p, cl, until, doing, pred) {
   const st = take(SEATS[cl].filter(pred || (() => true)), p); if (!st) return null;
   st.who = p;
@@ -417,6 +446,8 @@ function nextEvent(rt) {
   if (rt.devout) hs.push(18.5);
   if (rt.siesta) hs.push(14);
   if (rt.cl === 'town' && isSunday()) hs.push(9.6);
+  const D = G.esVenuesDbg;
+  if (rt.cl === 'cap' && rt.fan && D && D.kickoffsOn) for (const ko of D.kickoffsOn(dayNo())) if (ko - 95 > nowMin()) hs.push(((ko - 95) % 1440) / 60);   // leave for the match in time (the walk takes an hour or more)
   return Math.min(...hs.map(untilHour));
 }
 function weighted(opts) {
@@ -438,6 +469,9 @@ function freeAct(p, lunch) {
     O.push([h >= 7 && h < 20 && !lunch ? (rt.devout ? 1.2 : 0.25) : 0, () => insideAct(p, DOORS.church, dur(10, 20), 'going to light a candle at Santa María del Mar')]);
     O.push([lunch ? 0 : 1.5, () => wanderAct(p)]);
     O.push([lunch ? 0 : 0.6, () => homeAct(p, dur(20, 50), 'popping home for a bit')]);
+    const mall = DOORS.mall && G.esVenuesDbg && G.esVenuesDbg.mallOpen && G.esVenuesDbg.mallOpen();
+    O.push([mall && h < 21 ? (lunch ? 0.6 : 1.6) : 0, () => insideAct(p, DOORS.mall, dur(30, 80), lunch ? 'grabbing lunch at the food court in Plaza Las Palmas' : pick(['going shopping at Plaza Las Palmas', 'off to buy a few things at Plaza Las Palmas', 'meeting a friend at the food court in Plaza Las Palmas']))]);
+    O.push([mall && h >= 17 && h < 20.5 && !lunch ? 1.4 : 0, () => insideAct(p, DOORS.mall, dur(115, 130), 'going to see a film at the Cine Las Palmas')]);
   } else if (cl === 'cap') {
     O.push([day ? 2.5 : 0.6, () => seatAct(p, 'cap', dur(20, 45), null, (s) => !s.cafe)]);
     O.push([h >= 8 && h < 14 ? 3 : 0, () => standAct(p, STANDS.customer, dur(5, 12), 'shopping for fruit at the Mercado Central', null)]);
@@ -450,6 +484,7 @@ function freeAct(p, lunch) {
     O.push([h >= 9 && h < 20 ? 1.5 : 0, () => shopAct(p, 'cap', dur(8, 18))]);
     O.push([lunch ? 0 : 1.5, () => wanderAct(p)]);
     O.push([lunch ? 0 : 0.5, () => homeAct(p, dur(20, 50), 'popping home for a bit')]);
+    O.push([h >= 8 && h < 20 && !lunch && DOORS.uniBib ? (p.job === 'student' ? 2.5 : 0.4) : 0, () => insideAct(p, DOORS.uniBib, dur(40, 100), p.job === 'student' ? 'off to study at the Biblioteca Central' : 'going to read the papers at the Biblioteca Central')]);
   } else {
     O.push([night ? 0.6 : 2.5, () => seatAct(p, 'coast', dur(20, 50), L ? 'having lunch on a bench by the beach' : null)]);
     O.push([lunch ? 0 : night ? 0.4 : eve ? 4 : 2.5, () => strollAct(p, 0)]);
@@ -482,6 +517,19 @@ function decide(p) {
   if (rt.cl === 'town' && DOORS.church) {
     if (rt.devout && inWin(h, 18.5, 19.1)) return insideAct(p, DOORS.church, untilHour(19.8), 'going to evening mass at Santa María del Mar');
     if (isSunday() && hr(p.id, 15) < 0.6 && inWin(h, 9.6, 10.1)) return insideAct(p, DOORS.church, untilHour(11), 'going to Sunday mass at Santa María del Mar');
+  }
+  // match day: about half of Puerto Real follows CD Esmeralda and walks down to the Estadio for kick-off
+  const ko = matchSoon();
+  if (ko !== null && rt.fan && DOORS.stadium && nowMin() < ko + 50) {
+    const opp = G.esVenuesDbg && G.esVenuesDbg.oppName ? G.esVenuesDbg.oppName(ko) : 'the visitors';
+    const a = insideAct(p, DOORS.stadium, ko + 106 + rnd(0, 8), `${nowMin() < ko ? 'going to' : 'late for'} the CD Esmeralda match against ${opp}`);
+    if (a) { a.hurry = nowMin() > ko - 50; return a; }
+  }
+  // students in Puerto Real go to lectures on weekday mornings
+  if (rt.cl === 'cap' && p.job === 'student' && weekday() && inWin(h, 8.3, 14) && DOORS.faculties && DOORS.faculties.length) {
+    const d = DOORS.faculties[Math.floor(hr(p.id, 18) * DOORS.faculties.length)];
+    const a = insideAct(p, d, Math.min(untilHour(14 + hr(p.id, 19) * 3), nextEvent(rt)), `on my way to lectures at ${d.name}`);
+    if (a) return a;
   }
   // siesta
   if (rt.siesta && inWin(h, 14, 15.5)) return homeAct(p, untilHour(16 + hr(p.id, 16) * 0.5), 'going home for a siesta');
@@ -595,6 +643,8 @@ function routineTask(p, dt) {
       break;
     }
     case 'nav': {
+      // a fan out on some errand that has run its time turns round for the match when it is time to go
+      if (rt.fan && a.kind !== 'inside' && nowMin() > a.until && matchSoon() !== null && !/match/.test(a.doing || '')) { rt.leg = 'decide'; break; }
       if (navTo(p, a.b, a.s, dt, sp)) {
         if (a.lazyVia) a.via = seatVia(a.spot, p);
         rt.i = 0; resetStall(rt);
@@ -614,7 +664,7 @@ function routineTask(p, dt) {
       if (a.kind === 'wander' || a.kind === 'stroll') { rt.leg = 'back'; break; }
       if ((a.kind === 'sit' || a.kind === 'stand' || a.kind === 'chat') && off > 2.2) { rt.leg = 'back'; break; }   // could not get there
       if (a.kind === 'bus') { boardBus(p, a); return; }
-      if (a.kind === 'inside') hide(p, true);
+      if (a.kind === 'inside') { hide(p, true); if (a.far && a.stay > 0) a.until = Math.max(a.until, nowMin() + Math.min(a.stay, 60) * 0.6); }
       if (a.kind === 'shop') { a.until = nowMin() + rnd(8, 18); }
       if (a.chat && near(p, 30) && a.chat.who.some((w) => w && w !== p && w.rt && w.rt.leg === 'do') && Math.random() < 0.6) p.say(pick(CALLS.greet), false);
       if (a.kind === 'inside') { rt.hidePos = [p.pos.x, p.pos.z]; p.doing = a.home ? 'at home' : `inside ${a.place}`; }
@@ -764,7 +814,10 @@ export function initEsRoutines() {
       const u = nowMin() + mins, cl = rt.cl;
       const a = { sit: () => seatAct(p, cl, u, null, (s) => !s.cafe), chat: () => chatAct(p, cl, u), shop: () => shopAct(p, cl, u), home: () => homeAct(p, u), work: () => rt.job && workAct(p),
         bus: () => busAct(p, 'town'), stroll: () => strollAct(p, 0), market: () => standAct(p, STANDS.customer, u, 'shopping for fruit', null),
-        cafe: () => seatAct(p, cl, u, 'having a coffee', (s) => s.cafe), rail: () => standAct(p, STANDS.rail, u, 'watching the sea', null) }[kind]();
+        cafe: () => seatAct(p, cl, u, 'having a coffee', (s) => s.cafe), rail: () => standAct(p, STANDS.rail, u, 'watching the sea', null),
+        mall: () => insideAct(p, DOORS.mall, u, 'going shopping at Plaza Las Palmas'), stadium: () => insideAct(p, DOORS.stadium, u, 'going to the match'),
+        library: () => insideAct(p, DOORS.uniBib, u, 'off to study'), hum: () => insideAct(p, DOORS.uniHum, u, 'off to lectures'), sci: () => insideAct(p, DOORS.uniSci, u, 'off to lectures'),
+        biz: () => insideAct(p, DOORS.uniBiz, u, 'off to lectures'), rect: () => insideAct(p, DOORS.uniRect, u, 'off to the Rectorado') }[kind]();
       if (!a) return null;
       if (rt.leg === 'do' && rt.act && rt.act.kind === 'inside') hide(p, false);
       p.pose = null; rt.act = a; p.doing = a.doing; rt.cross = null; resetStall(rt); reanchor(p); rt.leg = 'nav';

@@ -857,7 +857,7 @@ export function initEsVenues() {
     W.uni = { ...u0, ...((v && v.uni) || {}) }; M = null;
   } });
   G.esVenues = W;
-  G.esVenuesDbg = { live, get M() { return M; }, shoppers, students, fans, takeSeat, leaveSeat, skipAhead, ensureMatch, kickoffsOn, nextKickoff, drawBoard, quiz, DEGREES };
+  G.esVenuesDbg = { live, get M() { return M; }, oppName: (ko) => oppFor(ko).name, mallOpen, shoppers, students, fans, takeSeat, leaveSeat, skipAhead, ensureMatch, kickoffsOn, nextKickoff, drawBoard, quiz, DEGREES };
 }
 let slow = 0;
 export function updateEsVenues(dt) {
