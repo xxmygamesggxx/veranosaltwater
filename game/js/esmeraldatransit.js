@@ -14,7 +14,7 @@ import { UI } from './ui.js';
 import { SFX } from './audio.js';
 import { menu } from './island.js';
 import { gameClock, setClock } from './weather.js';
-import { groundY } from './world.js';
+import { groundY, MAP, minimapCanvas } from './world.js';
 import { Person } from './people.js';
 import { randomLook } from './assets.js';
 import { hudLine } from './life.js';
@@ -512,8 +512,23 @@ function updateStops(dt) {
     }
   }
 }
+// minimap: Línea 1 drawn once onto the shared map image (HUD minimap and the phone map), a stop dot at each stop
+function drawRouteOnMap() {
+  const c = minimapCanvas && minimapCanvas.getContext('2d');
+  if (!c || !N) return;
+  const P = (x, z) => [(x - MAP.x0) * MAP.s, (z - MAP.z0) * MAP.s];
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  for (const [w, col] of [[4.2, 'rgba(255,255,255,0.85)'], [2.4, '#1f7a5c']]) {
+    c.lineWidth = w; c.strokeStyle = col; c.beginPath();
+    for (let i = 0; i <= N; i += 3) { const [a, b] = P(PX[i % N], PZ[i % N]); if (i) c.lineTo(a, b); else c.moveTo(a, b); }
+    c.closePath(); c.stroke();
+  }
+  for (const st of stops) { const [a, b] = P(PX[st.i], PZ[st.i]); c.beginPath(); c.arc(a, b, 3.2, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = '#1f7a5c'; c.stroke(); }
+  c.restore();
+}
 export function initEsTransit() {
   buildPath();
+  drawRouteOnMap();
   buildShelters();
   for (let i = 0; i < 3; i++) buses.push(new Bus(i, (i / 3) * LEN + 5));
   const T = CAP_SPOTS.tel;

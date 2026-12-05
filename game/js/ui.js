@@ -155,6 +155,8 @@ export const UI = {
       else if (a.ai === 'flight') dot(a.pos.x, a.pos.z, 4, '#ffffff', '#1d5fa8');
     }
     if (G.mapMarks) for (const m of G.mapMarks) label(m.x, m.z, m.t, m.c);
+    // Isla Esmeralda's Línea 1 buses (the route itself is on the base image)
+    if (G.esTransit) for (const b of G.esTransit.buses) if (b !== P.vehicle && b.pos) dot(b.pos.x, b.pos.z, 4, '#1f7a5c', '#fff');
     c.restore();
     // player arrow
     const h = P.vehicle ? P.vehicle.heading : P.heading;
