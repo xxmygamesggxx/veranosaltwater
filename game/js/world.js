@@ -188,6 +188,7 @@ export function areaName(x, z) {
     if (inR(GL_TOWN, x, z)) return Math.abs(z - STRIP.z) < STRIP.halfW + 3 && x > STRIP.x0 ? 'Sawgrass Airstrip' : 'Sawgrass Landing';
     return 'The Everglades';
   }
+  if (m === 0 && x > 1025 && x < 2700 && z > -2800 && z < -1000) return Math.abs(x - (1950 + 120 * Math.sin(z / 300))) < 260 && z > -2650 && z < -1100 ? 'Fosa Boreal' : 'Mar Boreal';   // the sea floor off Isla Boreal (submarines.js)
   if (m === 0) return 'Verano Bay';
   if (Math.abs(x) < 70 && Math.abs(z) < 70) return 'Downtown';
   if (x < -70) return z < 0 ? 'Westgate' : 'Old Town';

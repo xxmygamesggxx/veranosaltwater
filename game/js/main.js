@@ -52,6 +52,8 @@ import { initBoreal, updateBoreal } from './boreallife.js';
 import { initCoasters, updateCoasters } from './coasters.js';
 import { initFlatRides, updateFlatRides } from './flatrides.js';
 import { initParkLife, updateParkLife } from './parklife.js';
+import { initOceanarium, updateOceanarium } from './oceanarium.js';
+import { initSubmarines, updateSubmarines } from './submarines.js';
 import { updateAttractions } from './attractions.js';
 import { initAdmin, initRedeem, updateAdmin } from './admin.js';
 
@@ -230,7 +232,7 @@ async function boot() {
   initPolice();
   initLife();
   initStreet();
-  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initCoasters(); initFlatRides(); initParkLife();initAirliners(); initCeleste(); initStations();
+  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initCoasters(); initFlatRides(); initParkLife(); initOceanarium(); initSubmarines(); initAirliners(); initCeleste(); initStations();
   clearRoadProps(scene);   // nothing decorative left standing in a traffic lane
   initMissions();
   initAdmin();
@@ -811,7 +813,7 @@ function simulate(dt) {
   updatePolice(dt);
   updateLife(dt);
   updateStreet(dt);
-  updateSolana(dt); updateSupercars(dt); updateTownShops(dt); updateAirportPax(dt); updateApps(dt); updateEsmeralda(dt); updateEsWest(dt); updateEsTransit(dt); updateEsWild(dt); updateEsCoast(dt); updateEsRoutines(dt); updateEsVenues(dt); updateBorealSki(dt); updateBoreal(dt); updateCoasters(dt); updateFlatRides(dt); updateParkLife(dt);updateAttractions(dt);
+  updateSolana(dt); updateSupercars(dt); updateTownShops(dt); updateAirportPax(dt); updateApps(dt); updateEsmeralda(dt); updateEsWest(dt); updateEsTransit(dt); updateEsWild(dt); updateEsCoast(dt); updateEsRoutines(dt); updateEsVenues(dt); updateBorealSki(dt); updateBoreal(dt); updateCoasters(dt); updateFlatRides(dt); updateParkLife(dt); updateOceanarium(dt); updateSubmarines(dt); updateAttractions(dt);
   updateServices(dt);
   updateMissions(dt);
   updateAdmin();

@@ -18,6 +18,7 @@ export const BO_PORT = { minX: 740, maxX: 1040, minZ: -1530, maxZ: -1315, y: 2.2
 export const BO_VILLAGE = { minX: -650, maxX: -425, minZ: -2235, maxZ: -2025, y: 16 };  // Villa Nieve
 export const BO_BASE = { x: -405, z: -2110 };                             // the foot of the pistes, by the lifts
 export const BO_MIRADOR = { x: 500, z: -2005, r: 30 };                     // Mirador Boreal lodge (end of the mountain road)
+export const BO_OCEAN = { minX: 795, maxX: 990, minZ: -1790, maxZ: -1600, y: 5 };   // Oceanario Boreal + Marina Submarina (oceanarium.js)
 export const BO_LAND_MIN = -0.35;
 export const LAKES = [
   { name: 'Lago Escarcha', x: 620, z: -2300, r: 72 },
@@ -112,6 +113,8 @@ const MID = (i) => i >= 5 && i <= 7;   // the columns over the bay: only the row
   edge('c124', 'p3', 7); edge('c123', 'p0', 7.5); edge('p0', 'p1', 7.5); edge('p1', 'p2', 7.5); edge('p1', 'p3', 7);
   // the ferry terminal at the west end of the Avenida del Puerto
   node('f0', -300, -1350); edge('c04', 'f0', 7);
+  // the Oceanario Boreal, past the city's north-east corner
+  node('oc', 786, -1630); edge('c120', 'oc', 7);
   // the valley road to Villa Nieve and the ski resort
   for (const [k, x, z] of [['w1', -330, -1720], ['w2', -450, -1820], ['w3', -525, -1930], ['v0', -530, -2030], ['v1', -530, -2128], ['v2', -530, -2225], ['v3', -440, -2128], ['vp', -610, -2128]]) node(k, x, z);
   edge('c00', 'w1', 7); edge('w1', 'w2', 7); edge('w2', 'w3', 7); edge('w3', 'v0', 7);
@@ -186,6 +189,7 @@ const SUMMIT_Y = BO_PEAK.h;
     { w: circW(BO_MIRADOR.x, BO_MIRADOR.z, BO_MIRADOR.r, 26), t: () => rawHeight(BO_MIRADOR.x, BO_MIRADOR.z) },
     { w: circW(BO_PEAK.x, BO_PEAK.z, BO_SUMMIT_R, 14), t: () => SUMMIT_Y },
     { w: circW(-726, -1925, 15, 16), t: () => 3.5 },   // the Puente Maravilla's embankment (its deck ends at 3.5 m)
+    { w: rectW(BO_OCEAN, 30), t: () => BO_OCEAN.y },   // the Oceanario Boreal's level site and its quay
   ];
   for (const L of LAKES) { L.y = Math.round(rawHeight(L.x, L.z) - 6); LAKE_Y.push(L.y); }
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
@@ -334,7 +338,7 @@ export function boSurface(x, z) {   // what is underfoot: 'road' | 'piste' | 'ic
   if (ROADW[k] > 0.5) return 'road';
   if (PISTE[k]) return 'piste';
   if (ICE[k]) return 'ice';
-  if (inR(BO_CITY, x, z) || inR(BO_PORT, x, z) || inR(BO_VILLAGE, x, z)) return 'pave';
+  if (inR(BO_CITY, x, z) || inR(BO_PORT, x, z) || inR(BO_VILLAGE, x, z) || inR(BO_OCEAN, x, z, 4)) return 'pave';
   return 'snow';
 }
 export function boTrailAt(x, z) { const k = cellOf(x, z); return k >= 0 && PISTE[k] ? TRAILS[PISTE[k] - 1] : null; }
@@ -361,6 +365,7 @@ export const boExtraGround = {
 export function boArea(x, z) {
   if (inBay(x, z)) return 'Bahía Aurora';
   if (inR(BO_PORT, x, z, 6)) return 'Terminal de Contenedores';
+  if (inR(BO_OCEAN, x, z, 12)) return 'Oceanario Boreal';
   if (x < -150 && x > -330 && z > BCZ[4] - 10 && z < BO_CITY.maxZ + 80) return 'Terminal de Ferris Aurora';
   if (inR(BO_CITY, x, z, 8)) {
     for (const p of PROMENADES) if (inR(p, x, z, 2)) return 'Bahía Aurora';
@@ -486,7 +491,7 @@ export function buildBoreal(scene, M, H) {
       const x = BO.minX + R() * (BO.maxX - BO.minX), z = BO.minZ + R() * (BO.maxZ - BO.minZ);
       const h = gridH(x, z); if (h < 2.5 || h > 330) continue;
       if (fbm(x * 0.008 + 11, z * 0.008 - 4) < -0.18 + h * 0.0012) continue;    // clearings, thinner higher up
-      if (shoreOf(x, z) < 18 || inR(BO_CITY, x, z, 25) || inR(BO_PORT, x, z, 20) || inR(BO_VILLAGE, x, z, 12)) continue;
+      if (shoreOf(x, z) < 18 || inR(BO_CITY, x, z, 25) || inR(BO_PORT, x, z, 20) || inR(BO_VILLAGE, x, z, 12) || inR(BO_OCEAN, x, z, 18)) continue;
       if (Math.hypot(x - BO_BASE.x, z - BO_BASE.z) < 70 || Math.hypot(x - BO_MIRADOR.x, z - BO_MIRADOR.z) < 45) continue;
       const k = cellOf(x, z); if (k < 0 || ROADW[k] > 0 || ICE[k]) continue;
       let clear = true;
