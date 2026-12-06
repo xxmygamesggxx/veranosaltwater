@@ -86,7 +86,7 @@ function render() {
   <div class="row">${boats.map((k) => btn('🚤 ' + BOAT_MODELS[k].name, 'boat:' + k)).join('')}${btn('✈ Plane', 'air:plane')}${btn('🚁 Helicopter', 'air:heli')}${btn('✈ Airliner', 'air:airliner')}</div>
   <h3>Teleport</h3><div class="row">${TP().map((p, i) => btn(p[0], 'tp' + i)).join('')}${btn('📍 To my waypoint', 'tpwp')}</div>
   <h3>Isla Boreal <small>(the winter island)</small></h3><div class="row">${BO_TP().map((p, i) => btn(p[0], 'btp' + i)).join('')}</div>
-  <div class="row">${btn('⛷️ Free skis + day pass', 'bo:skis')}${btn('🏂 Free snowboard + day pass', 'bo:board')}${btn('Own skis and board', 'bo:own')}${btn('Reset ski records', 'bo:reset')}${btn('🌨️ Heavy snow now', 'bo:heavy')}${btn('🌤️ Light snow', 'bo:light')}</div>
+  <div class="row">${btn('⛷️ Free skis + day pass', 'bo:skis')}${btn('🏂 Free snowboard + day pass', 'bo:board')}${btn('Own skis and board', 'bo:own')}${btn('Reset ski records', 'bo:reset')}${btn('🌨️ Blizzard (storm)', 'bo:heavy')}${btn('🌨️ Snow (rain)', 'bo:light')}</div>
   <div class="row">${TRAILS.map((T, i) => btn(`<span style="color:${T.diff === 'black' ? '#ddd' : DIFF[T.diff].c}">●</span> Ski the ${T.name}`, 'bo:run' + i)).join('')}</div>
   <h3>Time &amp; weather</h3><div class="row">${[6, 9, 12, 17, 19.5, 22, 0].map((h) => btn(`${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`, 'hour' + h)).join('')}
     ${Object.keys(WEATHER).map((w) => btn(WEATHER[w].icon + ' ' + WEATHER[w].name, 'w:' + w)).join('')}</div>
@@ -134,7 +134,8 @@ function boAct(k) {
   const S = B.S, now = 540 + G.time + (G.clockOffset || 0), day = now + 1440;
   if (k === 'skis' || k === 'board') { S.rent = { kind: k, until: day }; S.passUntil = day; UI.notify(`${k === 'board' ? '🏂 Snowboard' : '⛷️ Skis'} and a day pass. Press <b>K</b> on the snow.`); }
   else if (k === 'own') { S.own.skis = S.own.board = true; S.passUntil = day; UI.notify('You own skis and a snowboard now (switch between them at the Boreal Pro Shop).'); }
-  else if ((k === 'heavy' || k === 'light') && G.boLife) { const W = G.boLife.SNOWY; if (k === 'heavy') { W.target = 1; W.level = Math.max(W.level, 0.7); W.spellEnd = G.time + 180; } else { W.target = 0.3; W.spellEnd = 0; W.nextSpell = G.time + 400; } UI.notify(k === 'heavy' ? '🌨️ Heavy snow on Isla Boreal for a few minutes.' : '🌤️ Light snow on Isla Boreal.'); }
+  // Boreal only snows when it rains in the county: a blizzard is a thunderstorm, steady snow is rain
+  else if (k === 'heavy' || k === 'light') { setWeather(k === 'heavy' ? 'storm' : 'rain'); if (G.boLife) G.boLife.SNOWY.state = G.weather.state; UI.notify(k === 'heavy' ? '🌨️ Thunderstorm: a blizzard on Isla Boreal, rain elsewhere.' : '🌨️ Rain: steady snow on Isla Boreal.'); }
   else if (k === 'reset') { S.best = {}; S.done = {}; S.runs = 0; S.topSpeed = 0; UI.notify('Ski records cleared: the first-descent rewards are available again.'); }
   else if (k.startsWith('run')) {
     const i = +k.slice(3), T = TRAIL_PATHS[i], a = T[1], b = T[3];

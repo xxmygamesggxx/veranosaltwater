@@ -37,7 +37,9 @@ const S = { hotelNights: 0, wheelRides: 0, ferries: 0, shifts: 0, visited: false
 // ===================================================================== snow
 const SNOW_N = 2600, SNOW_R = 46, SNOW_H = 34;
 let snow = null, snowPos = null, snowVel = null;
-const SNOWY = { level: 0.45, target: 0.45, nextSpell: 240, spellEnd: 0, w: 0 };
+const SNOWY = { level: -1, target: 0, w: 0, state: '' };
+// it only snows when the county's weather brings rain: rain = steady snow, thunderstorm = a blizzard; sunny, overcast and fog stay dry
+const SNOW_FOR = { rain: 0.55, storm: 1 };
 function buildSnow() {
   const g = new THREE.BufferGeometry();
   snowPos = new Float32Array(SNOW_N * 3); snowVel = new Float32Array(SNOW_N);
@@ -54,16 +56,23 @@ function buildSnow() {
 function updateSnow(dt) {
   const cam = G.camera.position;
   SNOWY.w = boreality(cam.x, cam.z);
-  // heavier spells now and then: a few minutes of thick snow, white-out fog, then it eases
-  if (G.time > SNOWY.nextSpell && !SNOWY.spellEnd) { SNOWY.spellEnd = G.time + rand(90, 200); SNOWY.target = 1; if (SNOWY.w > 0.5) UI.notify('🌨️ Heavy snow on Isla Boreal. Visibility is dropping.', 4000); }
-  if (SNOWY.spellEnd && G.time > SNOWY.spellEnd) { SNOWY.spellEnd = 0; SNOWY.nextSpell = G.time + rand(300, 600); SNOWY.target = rand(0.3, 0.55); }
+  const ws = (G.weather && G.weather.state) || 'clear';
+  SNOWY.target = SNOW_FOR[ws] || 0;
+  if (SNOWY.level < 0) SNOWY.level = SNOWY.target;   // first frame: start in step with the weather
+  if (ws !== SNOWY.state) {
+    if (SNOWY.state && SNOWY.w > 0.5) {
+      if (ws === 'storm') UI.notify('🌨️ Blizzard on Isla Boreal. Visibility is dropping.', 4000);
+      else if (ws === 'rain') UI.notify('🌨️ Snow is falling on Isla Boreal.', 3500);
+    }
+    SNOWY.state = ws;
+  }
   SNOWY.level = lerp(SNOWY.level, SNOWY.target, Math.min(1, dt * 0.06));
   const L = SNOWY.level, w = SNOWY.w;
   G.climate = w > 0 ? { w, fogC: 0xdfe7ef, fogN: lerp(60, 8, L), fogF: lerp(900, 230, L), rain: 0 } : null;
-  snow.visible = w > 0.02;
+  snow.visible = w > 0.02 && L > 0.02;
   if (!snow.visible) return;
   snow.position.set(cam.x, cam.y - 8, cam.z);
-  const n = Math.floor(SNOW_N * clamp(0.25 + L * 0.75, 0, 1) * w);
+  const n = Math.floor(SNOW_N * clamp(L * 1.1, 0, 1) * w);
   snow.geometry.setDrawRange(0, n);
   const wind = Math.sin(G.time * 0.07) * (0.6 + L * 2.2), t = G.time;
   for (let i = 0; i < n; i++) {
@@ -79,7 +88,7 @@ function updateSnow(dt) {
 }
 function snowReport() {
   const L = SNOWY.level;
-  return `${L > 0.8 ? 'Heavy snowfall' : L > 0.5 ? 'Steady snow' : 'Light snow'}, −${Math.round(4 + L * 8)} °C in Villa Nieve, −${Math.round(12 + L * 8)} °C at the summit. ${Math.round(120 + L * 40)} cm of base on the pistes.`;
+  return `${L > 0.8 ? 'Heavy snowfall' : L > 0.4 ? 'Steady snow' : L > 0.05 ? 'Light snow' : 'No snow falling'}, −${Math.round(4 + L * 8)} °C in Villa Nieve, −${Math.round(12 + L * 8)} °C at the summit. ${Math.round(120 + L * 40)} cm of base on the pistes.`;
 }
 
 // ===================================================================== Pico Boreal on the horizon
