@@ -67,6 +67,24 @@ const tmpV = new THREE.Vector3();
 // rider a little) until it clears by a few centimetres.
 const SEAT_FIT = new Map();
 const _fitRay = new THREE.Raycaster(), _fitBox = new THREE.Box3(), _fitC = new THREE.Vector3();
+// the skiing pose: knees bent by `crouch`, body leaning into the turn, poles out (skis) or side-on stance (snowboard)
+function skiPose(q, st, onFoot) {
+  const p = q.parts, c = st.crouch || 0.4, lean = st.lean || 0, br = st.brake || 0;
+  if (onFoot) { q.root.rotation.set(0, q.heading + (st.board ? Math.PI / 2 : 0), st.board ? 0 : lean * 0.35, 'YXZ'); q.root.position.y -= c * 0.22; }
+  else q.root.rotation.set(0, st.board ? Math.PI / 2 : 0, 0);
+  if (st.board) {
+    p.LegL.rotation.set(-0.3 - c * 0.4, 0, 0.3); p.LegR.rotation.set(0.3 + c * 0.2, 0, -0.3);
+    p.ArmL.rotation.set(0, 0, 1.1 + lean * 0.5); p.ArmR.rotation.set(0, 0, -1.1 + lean * 0.5);
+    p.Torso.rotation.set(0.15 + c * 0.25, 0, -lean * 0.25);
+    return;
+  }
+  const splay = br * 0.22;   // snowplough: legs apart
+  p.LegL.rotation.set(-0.18 - c * 0.28, 0, 0.05 + splay); p.LegR.rotation.set(-0.18 - c * 0.28, 0, -0.05 - splay);
+  if (st.air) { p.LegL.rotation.x = p.LegR.rotation.x = -0.9; }
+  const tuck = c > 0.8;
+  p.ArmL.rotation.set(tuck ? -1.2 : -0.55, 0, tuck ? -0.1 : 0.3); p.ArmR.rotation.set(tuck ? -1.2 : -0.55, 0, tuck ? 0.1 : -0.3);
+  p.Torso.rotation.set(0.25 + c * 0.45, 0, -lean * 0.15);
+}
 function fitSeat(p, v, seat) {
   const key = v.modelKey + ':' + seat + ':' + (v.seatPos ? 'p' : 's');
   let fit = SEAT_FIT.get(key);
@@ -348,7 +366,9 @@ export class Person {
       return;
     }
     if (this.swimming) { this.swimming = false; if (this.weaponMesh) this.weaponMesh.visible = true; }
-    if (this.chute && (this.pos.y <= gy + 0.05 || this.swimming || this.dead)) {
+    // NPC skiers (Isla Boreal) ride the snow down 40° faces: they stay on it rather than "falling" and landing hard
+    if (this.skiing && !this.vehicle && !this.dead && this.pos.y < gy + 4) { this.pos.y = gy; this.vy = 0; return; }
+    if (this.chute &&(this.pos.y <= gy + 0.05 || this.swimming || this.dead)) {
       this.chute = false;
       if (this.chuteMesh) this.root.remove(this.chuteMesh);
     }
@@ -790,6 +810,13 @@ export class Person {
       }
       this.lie = 0;
       this.root.rotation.set(0, this.heading, 0, 'YXZ');
+      if (this.skiing && this.sk && this.sk.mode === 'ski') { skiPose(this, this.skiState, true); return; }
+    } else if (this.vehicle.skis && !this.dead) {
+      // skiing / snowboarding (Isla Boreal): knees bent, leaning into the turn, poles out
+      const v = this.vehicle;
+      this.root.position.set(0, 0.04, 0);
+      skiPose(this, { lean: v.lean || 0, crouch: v.crouch || 0.4, board: v.board, brake: v.brake || 0, air: v.air }, false);
+      return;
     } else if (this.vehicle.standing && !this.dead) {
       // surfing: knees bent, arms out for balance
       const v = this.vehicle, lean = v.carve || 0;
@@ -1048,8 +1075,8 @@ export const PED_POP = 1000;
 // Island residents: 1,000 more people on top of the shared population, each tied to an island by quota.
 // Gran Solana gets 800 (its big grid felt empty), the rest go to the smaller islands; Celeste gets none.
 // Block island tags: 'sol' Gran Solana, false Verano mainland, true Saltwater Island, 'cz' Cayo Ceniza, 'es' Isla Esmeralda.
-export const RESIDENTS = { sol: 800, ml: 75, il: 40, es: 55, cz: 30 };
-const RES_TAG = { sol: 'sol', ml: false, il: true, es: 'es', cz: 'cz' };
+export const RESIDENTS = { sol: 800, ml: 75, il: 40, es: 55, cz: 30, bo: 60 };
+const RES_TAG = { sol: 'sol', ml: false, il: true, es: 'es', cz: 'cz', bo: 'bo' };
 const resBlocks = {};
 function islandBlocks(k) { return resBlocks[k] || (resBlocks[k] = blocks.filter((b) => b.ring && b.island === RES_TAG[k])); }
 export function spawnResident(k, px, pz, minD = 70) {

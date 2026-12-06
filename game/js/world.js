@@ -15,6 +15,8 @@ import { buildEsVenues } from './esmeraldavenues.js';
 import { drawEsWildMap, wildArea } from './esmeraldawilddata.js';
 import { drawEsCoastMap } from './esmeraldacoastdata.js';
 import { CSP, cspIn, cspOnBlock, cspArea, CSP_NODES, CSP_EDGES, CSP_LINK, CSP_BRIDGE, CSP_BLOCK, buildSkyPort, drawSkyPortMap } from './skyport.js';
+import { BO, boIn, boHeight, boGround, boOnBlock, boArea, BO_LAND_MIN, BO_NODES, BO_EDGES, BO_BLOCKS, boExtraGround, buildBoreal, drawBorealMap } from './boreal.js';
+import { buildBorealCity } from './borealcity.js';
 import { CZ, czInBounds, czHeight, czGround, czOnBlock, czArea, LAND_MIN, CZ_NODES, CZ_EDGES, CZ_BRIDGE_NODE, CZ_BLOCKS, buildCeniza, drawCenizaMap } from './ceniza.js';
 
 export const MX = [[-175, -147], [-133, -77], [-63, -7], [7, 63], [77, 133], [147, 175]];
@@ -86,6 +88,7 @@ export function landmass(x, z) {
   if (x >= IL_N.minX && x <= IL_N.maxX && z >= IL_N.minZ && z <= IL_N.maxZ) return 2;
   if (x >= AL.minX && x <= AL.maxX && z >= AL.minZ && z <= AL.maxZ) return 3;
   if (cspIn(x, z)) return 11;   // Celeste Sky Port (floating)
+  if (boIn(x, z)) return boHeight(x, z) > BO_LAND_MIN ? 12 : 0;   // Isla Boreal
   if (solIn(x, z)) {
     for (const d of DECKS) if (inR(d, x, z)) return 6;
     if (solHeight(x, z) > SOL_LAND_MIN) return 8;
@@ -124,6 +127,7 @@ export function onBlock(x, z) {
   if (m === 9) return esOnBlock(x, z);
   if (m === 10) return ceOnBlock(x, z);
   if (m === 11) return cspOnBlock(x, z);
+  if (m === 12) return boOnBlock(x, z);
   return false;
 }
 export function groundY(x, z, y = 0) {
@@ -138,6 +142,7 @@ export function groundY(x, z, y = 0) {
   if (lm === 7) return czGround(x, z, y);
   if (lm === 8) return solGround(x, z, y);
   if (lm === 9) return esGround(x, z, y);
+  if (lm === 12) return boGround(x, z);
   if (lm) return onBlock(x, z) ? 0.15 : 0;
   return -9;
 }
@@ -165,6 +170,7 @@ export function areaName(x, z) {
   if ((m === 9 || m === 6) && esIn(x, z)) { const wa = westArea(x, z) || wildArea(x, z); if (wa) return wa; }
   if (m === 9 || ((m === 0 || m === 6) && esIn(x, z))) return esArea(x, z);
   if (m === 11) return cspArea(x, z);
+  if (m === 12 || (m === 0 && x > BO.minX - 150 && x < BO.maxX + 150 && z < BO.maxZ + 120)) return boArea(x, z);
   if (m === 0 && x > CSP.minX - 150 && x < CSP.maxX + 100 && z > CSP.minZ - 150 && z < 50) return 'Celeste Sound';
   if (m === 10 || ((m === 0 || m === 6) && ceNear(x, z, 120))) return ceArea(x, z);
   if (m === 2) return 'Saltwater Island';
@@ -297,6 +303,10 @@ function buildGraph() {
   // Celeste Sky Port: over the Sky Port Bridge from the city's x = -2310 avenue
   const csp = {};
   for (const n of CSP_NODES) { csp[n.k] = addNode(n.x, n.z); nodes[csp[n.k]].csp = true; }
+  // Isla Boreal: its own roads (ferry only). Flagged cz: terrain roads with their own paint.
+  const bo = {};
+  for (const n of BO_NODES) { bo[n.k] = addNode(n.x, n.z); nodes[bo[n.k]].cz = true; nodes[bo[n.k]].bo = true; }
+  for (const [a, b, w] of BO_EDGES) link(bo[a], bo[b], w);
   for (const [a, b] of CSP_EDGES) link(csp[a], csp[b]);
   if (nodeKey.has(CSP_LINK[0])) link(nodeKey.get(CSP_LINK[0]), csp[CSP_LINK[1]]);
   // Saltwater Point waterfront road: the two north-south streets run on to it
@@ -598,6 +608,10 @@ export function buildWorld(scene) {
   buildEsVenues(scene, M, { mesh, boxGeo, parkedSpots });
   buildCeleste(scene, M, { mesh, boxGeo });
   buildSkyPort(scene, M, { mesh, boxGeo, parkedSpots });
+  buildBoreal(scene, M, { mesh, boxGeo });
+  buildBorealCity(scene, M, { mesh, boxGeo, parkedSpots });
+  if (G.buildBorealSki) G.buildBorealSki(scene, M, { mesh, boxGeo, parkedSpots });   // (registered by borealski.js, which main.js imports: importing it here would loop the module graph)
+  EXTRA_GROUND.push(boExtraGround);
   {
     const r = CSP_BLOCK, b = { minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, island: 'csp', district: 'Celeste Sky Port', road: { '+x': false, '-x': false, '+z': true, '-z': false }, lots: [] };
     b.cx = (r.minX + r.maxX) / 2; b.cz = (r.minZ + r.maxZ) / 2;
@@ -609,6 +623,13 @@ export function buildWorld(scene) {
   if (G.ceDeck) EXTRA_GROUND.push(G.ceDeck);
   for (const r of ES_BLOCKS) {
     const b = { minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, island: 'es', road: { '+x': true, '-x': true, '+z': true, '-z': true }, lots: [] };
+    b.cx = (r.minX + r.maxX) / 2; b.cz = (r.minZ + r.maxZ) / 2;
+    b.ring = { x0: r.minX + 2, x1: r.maxX - 2, z0: r.minZ + 2, z1: r.maxZ - 2 };
+    b.ring.len = 2 * (b.ring.x1 - b.ring.x0) + 2 * (b.ring.z1 - b.ring.z0);
+    blocks.push(b);
+  }
+  for (const r of BO_BLOCKS) {
+    const b = { minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, island: 'bo', district: r.village ? 'Villa Nieve' : 'Puerto Aurora', road: { '+x': true, '-x': true, '+z': true, '-z': true }, lots: [] };
     b.cx = (r.minX + r.maxX) / 2; b.cz = (r.minZ + r.maxZ) / 2;
     b.ring = { x0: r.minX + 2, x1: r.maxX - 2, z0: r.minZ + 2, z1: r.maxZ - 2 };
     b.ring.len = 2 * (b.ring.x1 - b.ring.x0) + 2 * (b.ring.z1 - b.ring.z0);
@@ -1244,7 +1265,7 @@ function subGeo(src, gr) {
 }
 
 // ---------------------------------------------------------------- minimap base image
-export const MAP = { x0: -2960, z0: -900, x1: 1400, z1: 1530, s: 1.2 };
+export const MAP = { x0: -2960, z0: -2830, x1: 1400, z1: 1530, s: 1.0 };   // reaches north to Isla Boreal (scale 1 px/m keeps the image size sane)
 export let minimapCanvas = null;
 function buildMinimap() {
   const W = Math.round((MAP.x1 - MAP.x0) * MAP.s), H = Math.round((MAP.z1 - MAP.z0) * MAP.s);
@@ -1283,6 +1304,7 @@ function buildMinimap() {
   drawEsCoastMap(x, P, MAP.s);
   drawCelesteMap(x, P, MAP.s);
   drawSkyPortMap(x, P, MAP.s);
+  drawBorealMap(x, P, MAP.s);
   rect('#555a61', 193, 330, 14, 160);
   rect('#83807a', 22, 303, 100, 16);
   rect('#83807a', 162, 352, 6, 6);

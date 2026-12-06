@@ -12,6 +12,7 @@ import { setClock, setWeather, WEATHER } from './weather.js';
 import { CZ_SPOTS, VOLCANO, LIGHTHOUSE, COVE, CZ_RUNWAY, STATION } from './ceniza.js';
 import { UI } from './ui.js';
 import { SFX } from './audio.js';
+import { BO_SPOTS, BO_PEAK, BO_BASE, BO_MIRADOR, BO_VILLAGE, LAKES, TRAILS, TRAIL_PATHS, DIFF } from './boreal.js';
 
 const HASH = 'ecee2d4d19f2ae7f6f5a1c6e793cd2168429b197cebde1d35658a85a3048a388';
 const KEY = 'saltwater-admin';
@@ -61,6 +62,14 @@ const CSS = `
 #admin button.on{background:#2e7d32;border-color:#4caf50}
 #admin .row{display:flex;flex-wrap:wrap;align-items:center}
 #admin small{opacity:.6}`;
+// Isla Boreal: places worth jumping to (read when the panel opens, after the island is built)
+const BO_TP = () => [
+  ['🏙️ Puerto Aurora (bay promenade)', 240, -1478], ['🎡 Aurora Eye', ...(BO_SPOTS.wheel || [344, -1400])], ['⛴️ Terminal de Ferris Aurora', ...((BO_SPOTS.ferryIsland && BO_SPOTS.ferryIsland.kiosk) || [-300, -1350])],
+  ['🏗️ Container port', ...((BO_SPOTS.port && BO_SPOTS.port[0]) || [830, -1335])], ['⛸️ Ice rink', ...((BO_SPOTS.rink && BO_SPOTS.rink.hut) || [306, -1539])],
+  ['🏘️ Villa Nieve (ski village)', -530, (BO_VILLAGE.minZ + BO_VILLAGE.maxZ) / 2], ['🎿 Ski base (Telecabina)', BO_BASE.x, BO_BASE.z],
+  ['🏔️ Pico Boreal summit (440 m)', ...(BO_SPOTS.deck || [BO_PEAK.x, BO_PEAK.z])], ['🔭 Mirador Boreal', ...(BO_SPOTS.miradorDeck || [BO_MIRADOR.x, BO_MIRADOR.z])],
+  ...LAKES.map((l) => ['🧊 ' + l.name, l.x + l.r * 0.5, l.z]),
+];
 function btn(label, fn, cls = '') { return `<button data-fn="${fn}" class="${cls}">${label}</button>`; }
 function render() {
   const t = (on) => (on ? 'on' : '');
@@ -76,6 +85,9 @@ function render() {
   <div class="row">${cars.map((k) => btn(CAR_MODELS[k].name, 'car:' + k)).join('')}</div>
   <div class="row">${boats.map((k) => btn('🚤 ' + BOAT_MODELS[k].name, 'boat:' + k)).join('')}${btn('✈ Plane', 'air:plane')}${btn('🚁 Helicopter', 'air:heli')}${btn('✈ Airliner', 'air:airliner')}</div>
   <h3>Teleport</h3><div class="row">${TP().map((p, i) => btn(p[0], 'tp' + i)).join('')}${btn('📍 To my waypoint', 'tpwp')}</div>
+  <h3>Isla Boreal <small>(the winter island)</small></h3><div class="row">${BO_TP().map((p, i) => btn(p[0], 'btp' + i)).join('')}</div>
+  <div class="row">${btn('⛷️ Free skis + day pass', 'bo:skis')}${btn('🏂 Free snowboard + day pass', 'bo:board')}${btn('Own skis and board', 'bo:own')}${btn('Reset ski records', 'bo:reset')}${btn('🌨️ Heavy snow now', 'bo:heavy')}${btn('🌤️ Light snow', 'bo:light')}</div>
+  <div class="row">${TRAILS.map((T, i) => btn(`<span style="color:${T.diff === 'black' ? '#ddd' : DIFF[T.diff].c}">●</span> Ski the ${T.name}`, 'bo:run' + i)).join('')}</div>
   <h3>Time &amp; weather</h3><div class="row">${[6, 9, 12, 17, 19.5, 22, 0].map((h) => btn(`${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`, 'hour' + h)).join('')}
     ${Object.keys(WEATHER).map((w) => btn(WEATHER[w].icon + ' ' + WEATHER[w].name, 'w:' + w)).join('')}</div>
   <h3>Missions</h3><div class="row">${(G.missionsAll || []).map((m, i) => btn(`${i + 1}. ${m.title}`, 'm' + i)).join('')}${btn('Unlock all', 'mall')}</div>`;
@@ -87,7 +99,7 @@ function near(dist = 7) {
 }
 function teleport(x, z) {
   const P = G.player, v = P.vehicle;
-  const y = groundY(x, z, 400) + 0.3;
+  const y = groundY(x, z, 600) + 0.3;   // (600: above the 440 m summit of Pico Boreal)
   if (v) { v.pos.set(x, Math.max(y, -0.5), z); v.vx = v.vz = 0; if ('vy' in v) v.vy = 0; } else { P.pos.set(x, y, z); P.vy = 0; }
   UI.notify(`Teleported.`);
 }
@@ -107,11 +119,32 @@ function act(fn) {
   else if (fn.startsWith('boat:')) { const [x, z, h] = near(9); const b = new Boat(fn.slice(5), x, z, h, { owned: true }); UI.notify(`Spawned a <b>${b.spec.name}</b>${groundY(x, z) > -1 ? ' (it works best on water)' : ''}.`); }
   else if (fn.startsWith('air:')) { const [x, z, h] = near(16); const k = fn.slice(4); const a = new Aircraft(k === 'heli' ? 'heli' : 'plane', x, z, h, k === 'airliner' ? { color: 0xf4f4f2, stripe: 0x1d5fa8, airliner: true } : { color: 0xe8e8e8, stripe: 0xc23b22 }); a.owned = true; a.stolen = true; UI.notify('Spawned an aircraft. Planes need a long, flat run to take off.'); }
   else if (fn.startsWith('tp') && fn !== 'tpwp') { const p = TP()[+fn.slice(2)]; teleport(p[1], p[2]); }
+  else if (fn.startsWith('btp')) { const p = BO_TP()[+fn.slice(3)]; teleport(p[1], p[2]); }
+  else if (fn.startsWith('bo:')) boAct(fn.slice(3));
   else if (fn === 'tpwp') { if (G.waypoint) teleport(G.waypoint[0], G.waypoint[1]); else UI.notify('Set a waypoint on the phone map first (C).'); }
   else if (fn.startsWith('hour')) setClock(+fn.slice(4));
   else if (fn.startsWith('w:')) setWeather(fn.slice(2));
   else if (fn === 'mall') { if (G.missions) G.missions.done = (G.missionsAll || []).length; UI.notify('All missions marked complete.'); }
   else if (fn.startsWith('m')) { toggle(false); G.startMission && G.startMission(+fn.slice(1)); }
+}
+// ski shortcuts: gear, a day pass, or straight to the top of a piste with your skis on
+function boAct(k) {
+  const B = G.boSki, P = G.player;
+  if (!B) return;
+  const S = B.S, now = 540 + G.time + (G.clockOffset || 0), day = now + 1440;
+  if (k === 'skis' || k === 'board') { S.rent = { kind: k, until: day }; S.passUntil = day; UI.notify(`${k === 'board' ? '🏂 Snowboard' : '⛷️ Skis'} and a day pass. Press <b>K</b> on the snow.`); }
+  else if (k === 'own') { S.own.skis = S.own.board = true; S.passUntil = day; UI.notify('You own skis and a snowboard now (switch between them at the Boreal Pro Shop).'); }
+  else if ((k === 'heavy' || k === 'light') && G.boLife) { const W = G.boLife.SNOWY; if (k === 'heavy') { W.target = 1; W.level = Math.max(W.level, 0.7); W.spellEnd = G.time + 180; } else { W.target = 0.3; W.spellEnd = 0; W.nextSpell = G.time + 400; } UI.notify(k === 'heavy' ? '🌨️ Heavy snow on Isla Boreal for a few minutes.' : '🌤️ Light snow on Isla Boreal.'); }
+  else if (k === 'reset') { S.best = {}; S.done = {}; S.runs = 0; S.topSpeed = 0; UI.notify('Ski records cleared: the first-descent rewards are available again.'); }
+  else if (k.startsWith('run')) {
+    const i = +k.slice(3), T = TRAIL_PATHS[i], a = T[1], b = T[3];
+    if (!S.own.skis && !S.own.board && !(S.rent && S.rent.until > now)) S.rent = { kind: 'skis', until: day };
+    if (P.vehicle) { if (P.vehicle === B.skis) B.takeOffSkis(true); else P.exitVehicle(); }
+    toggle(false);
+    P.pos.set(a.x, groundY(a.x, a.z, 600) + 0.2, a.z); P.vy = 0; P.state = 'idle'; P.heading = Math.atan2(b.x - a.x, b.z - a.z); G.camYaw = P.heading;
+    setTimeout(() => B.putOnSkis(), 50);
+    UI.notify(`At the top of the <b>${TRAILS[i].name}</b>. A/D steer • S brake • W tuck • Space jump.`, 4000);
+  }
 }
 function toggle(force) {
   if (!Admin.unlocked) return;

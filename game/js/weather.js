@@ -167,6 +167,12 @@ export function updateWeather(dt) {
   cur.rain = lerp(cur.rain, T.rain, k); cur.turb = lerp(cur.turb, T.turb, k); cur.exp = lerp(cur.exp, T.exp, k);
   fogCol.lerp(tmpC.setHex(T.fogC), k);
   L.scene.fog.near = cur.fogN; L.scene.fog.far = cur.fogF; L.scene.fog.color.copy(fogCol);
+  // a local climate (Isla Boreal): G.climate = { w: 0..1 how much it applies here, fogC, fogN, fogF, rain: 0..1 kept }
+  const C = G.climate, cw = C && C.w > 0 ? C.w : 0;
+  if (cw) {
+    L.scene.fog.near = lerp(cur.fogN, Math.min(cur.fogN, C.fogN), cw); L.scene.fog.far = lerp(cur.fogF, Math.min(cur.fogF, C.fogF), cw);
+    L.scene.fog.color.lerp(tmpC.setHex(C.fogC), cw);
+  }
   L.sky.turbidity.value = cur.turb;
   L.sky.rayleigh.value = 1.4 + (cur.turb - 5) * 0.05;
   // lightning
@@ -184,7 +190,7 @@ export function updateWeather(dt) {
   L.sun.intensity += fl * 3;
   L.hemi.intensity += fl * 2.5;
   // rain follows the camera; streaks fall and wrap
-  const r = cur.rain;
+  const r = cur.rain * (cw ? lerp(1, C.rain || 0, cw) : 1);   // (it snows instead of raining on Isla Boreal)
   rainMesh.visible = r > 0.02;
   if (rainMesh.visible) {
     const cam = G.camera.position;

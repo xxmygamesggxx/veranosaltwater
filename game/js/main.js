@@ -47,6 +47,8 @@ import { initEsWild, updateEsWild } from './esmeraldawild.js';
 import { initEsCoast, updateEsCoast } from './esmeraldacoast.js';
 import { initEsRoutines, updateEsRoutines } from './esmeraldaroutines.js';
 import { initEsVenues, updateEsVenues } from './esmeraldavenueslife.js';
+import { initBorealSki, updateBorealSki } from './borealski.js';
+import { initBoreal, updateBoreal } from './boreallife.js';
 import { initAdmin, initRedeem, updateAdmin } from './admin.js';
 
 window.LINES = LINES;
@@ -224,7 +226,7 @@ async function boot() {
   initPolice();
   initLife();
   initStreet();
-  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initAirliners(); initCeleste(); initStations();
+  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initAirliners(); initCeleste(); initStations();
   clearRoadProps(scene);   // nothing decorative left standing in a traffic lane
   initMissions();
   initAdmin();
@@ -668,7 +670,7 @@ function updateAudio() {
   let alarm = false;
   for (const c of G.vehicles) if (c.alarm > 0 && c.pos.distanceTo(camera.position) < 45) alarm = true;
   SFX.update({
-    engine: !!v && !v.dead && !v.inWater && v.health > 0 && !v.standing, rpm, throttle: v ? v.input.throttle : 0,
+    engine: !!v && !v.dead && !v.inWater && v.health > 0 && !v.standing && !v.quiet, rpm, throttle: v ? v.input.throttle : 0,   // (quiet: skis, lift chairs, cable cars)
     snd: v && v.spec ? v.spec.sound : null,
     siren: G.sirenDist < 120 ? 1 - G.sirenDist / 120 : 0,
     skid: v ? Math.max(0, v.slip - 3) : 0, alarm,
@@ -802,7 +804,7 @@ function simulate(dt) {
   updatePolice(dt);
   updateLife(dt);
   updateStreet(dt);
-  updateSolana(dt); updateSupercars(dt); updateTownShops(dt); updateAirportPax(dt); updateApps(dt); updateEsmeralda(dt); updateEsWest(dt); updateEsTransit(dt); updateEsWild(dt); updateEsCoast(dt); updateEsRoutines(dt); updateEsVenues(dt);
+  updateSolana(dt); updateSupercars(dt); updateTownShops(dt); updateAirportPax(dt); updateApps(dt); updateEsmeralda(dt); updateEsWest(dt); updateEsTransit(dt); updateEsWild(dt); updateEsCoast(dt); updateEsRoutines(dt); updateEsVenues(dt); updateBorealSki(dt); updateBoreal(dt);
   updateServices(dt);
   updateMissions(dt);
   updateAdmin();

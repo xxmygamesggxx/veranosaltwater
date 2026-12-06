@@ -346,7 +346,7 @@ class Cabin extends Ride {
   constructor(side, col) {
     const { g, seatPos } = cabinModel(col);
     super('Teleférico Cerro Esmeralda', 'cabin', g, seatPos, 1.85, 0);
-    this.isCabin = true; this.side = side; this.camDist = 9; this.camH = 1.6; this.u = 0;
+    this.isCabin = true; this.quiet = true; this.side = side; this.camDist = 9; this.camH = 1.6; this.u = 0;
   }
 }
 // where the cabins are: phase t of the cycle -> cabin A's position along the line (0 valley, 1 summit), state

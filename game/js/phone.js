@@ -39,6 +39,8 @@ const DENSITY = {   // people per km², scaled up so the islands read like a rea
   'Costa Esmeralda': 9800, 'Puerto Real': 12000, 'Villa Esmeralda': 8200, 'Esmeralda Harbor': 2400, 'Playa Esmeralda': 1400, 'Aeropuerto Esmeralda': 240,
   'Esmeralda Golf Club': 70, 'Isla Esmeralda': 160, 'Bosque Esmeralda': 25, 'Fortaleza del Coral': 20, 'Cerro Esmeralda': 6,
   'Universidad de Esmeralda': 5200, 'Plaza Las Palmas': 1500, 'Estadio Esmeralda': 400, 'Pista Esmeralda': 120, 'Campamento La Ceiba': 30,
+  // Isla Boreal
+  'Puerto Aurora': 38000, 'Bahía Aurora': 2500, 'Terminal de Contenedores': 900, 'Terminal de Ferris Aurora': 300, 'Villa Nieve': 1800, 'Estación Pico Boreal': 600, 'Pico Boreal': 15, 'Mirador Boreal': 40, 'Lago Escarcha': 5, 'Laguna Azul': 5, 'Bosque Boreal': 60, 'Isla Boreal': 120, 'Estrecho Boreal': 0, 'Mar Boreal': 0,
   'Cueva de los Murciélagos': 2,
   // Ciudad Celeste
   'Celeste Downtown': 26000, 'Celeste Heights': 15500, 'Celeste West End': 14000, 'Marina Celeste': 12500, 'Celeste Gate': 9000, 'Torre Celeste Plaza': 3200, 'Celeste Promenade': 1500,
@@ -67,12 +69,13 @@ function measureDistricts() {
 }
 // ------------------------------------------------------------------ census by island
 // landmass ids: 1 mainland, 2 Saltwater Island, 3 airport island, 4 the glades, 5 Westgate Beach, 6 piers and decks,
-// 7 Cayo Ceniza, 8 Gran Solana, 9 Isla Esmeralda, 10 Ciudad Celeste, 11 Celeste Sky Port
+// 7 Cayo Ceniza, 8 Gran Solana, 9 Isla Esmeralda, 10 Ciudad Celeste, 11 Celeste Sky Port, 12 Isla Boreal
 const ISLANDS = [
   { k: 'ml', name: 'Verano Mainland', ic: '🏙️', lm: [1, 5] }, { k: 'sol', name: 'Gran Solana', ic: '🌆', lm: [8] },
   { k: 'ce', name: 'Ciudad Celeste', ic: '🗼', lm: [10, 11] }, { k: 'es', name: 'Isla Esmeralda', ic: '🏝️', lm: [9] },
   { k: 'il', name: 'Saltwater Island', ic: '⚓', lm: [2] }, { k: 'cz', name: 'Cayo Ceniza', ic: '🌋', lm: [7] },
   { k: 'gl', name: 'Sawgrass Key', ic: '🐊', lm: [4] }, { k: 'al', name: 'Verano International', ic: '✈️', lm: [3] },
+  { k: 'bo', name: 'Isla Boreal', ic: '🏔️', lm: [12] },
 ];
 const LM_ISLAND = {}; for (const i of ISLANDS) for (const m of i.lm) LM_ISLAND[m] = i.k;
 // piers and decks (6) belong to whatever island is nearest: look a little inland

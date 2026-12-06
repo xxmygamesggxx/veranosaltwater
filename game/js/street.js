@@ -257,7 +257,7 @@ function setStation(i, announce = true) {
 }
 function updateRadio(dt) {
   const v = P().vehicle;
-  const inCar = v && !v.standing && !v.dead && (P().seat === 0 || P().seat === 1);
+  const inCar = v && !v.standing && !v.quiet && !v.dead && (P().seat === 0 || P().seat === 1);
   if (!SFX.ctx) return;
   if (!R.gain) { R.gain = SFX.ctx.createGain(); R.gain.gain.value = 0; R.gain.connect(SFX.master); }
   if (inCar && G.input.pressed('KeyQ') && !G.uiOpen) {
