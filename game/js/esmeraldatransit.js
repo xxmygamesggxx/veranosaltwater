@@ -14,7 +14,7 @@ import { UI } from './ui.js';
 import { SFX } from './audio.js';
 import { menu } from './island.js';
 import { gameClock, setClock } from './weather.js';
-import { groundY, MAP, minimapCanvas } from './world.js';
+import { groundY, MAP, minimapCanvas, roadInto } from './world.js';
 import { Person } from './people.js';
 import { randomLook } from './assets.js';
 import { hudLine } from './life.js';
@@ -101,13 +101,35 @@ function sample(s) {
   return [lerp(PX[i], PX[j], t), lerp(PY[i], PY[j], t), lerp(PZ[i], PZ[j], t), PH[i] + dh * t, i];
 }
 const ahead = (from, to) => ((to - from) % LEN + LEN) % LEN;
-// the kerb beside a stop: from the lane, out to the road edge (half width of the nearest road)
-function kerb(stop) {
-  const [x, , z, h] = sample(stop.s);
+function kerbAt(s) {
+  const [x, , z, h] = sample(s);
   let hw = 6.5, best = 1e9;
   for (const [a, b, w] of ES_EDGES) { const A = NODE[a], B = NODE[b]; const vx = B.x - A.x, vz = B.z - A.z, t = clamp(((x - A.x) * vx + (z - A.z) * vz) / (vx * vx + vz * vz), 0, 1); const d = Math.hypot(x - A.x - vx * t, z - A.z - vz * t); if (d < best) { best = d; hw = w; } }
-  const rx = -Math.cos(h), rz = Math.sin(h), o = hw - LANE + 1.9;
-  return { x: x + rx * o, z: z + rz * o, h, rx, rz };
+  const rx = -Math.cos(h), rz = Math.sin(h);
+  return { x, z, h, rx, rz, o: hw - LANE + 1.9 };
+}
+// is the shelter's footprint (4.2 m along the kerb, roof front to back panel) clear of every road surface?
+function shelterClear(x, z, rx, rz) {
+  const fx = rz, fz = -rx;   // along the road
+  for (const a of [-2.4, 0, 2.4]) for (const c of [-0.9, 0.2, 1.2]) if (roadInto(x + fx * a + rx * c, z + fz * a + rz * c) > -0.15) return false;
+  return true;
+}
+// The kerb beside a stop: from the lane out past the road edge. The nearest road's half width is only a first guess:
+// beside a junction (a side road, a car park mouth) the shelter would stand on the asphalt, so it steps further out,
+// and if that is not enough the stop slides along the route to the nearest clear stretch of kerb (the bus stops there).
+function kerb(stop) {
+  for (let k = 0; k <= 24; k++) {
+    const ds = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 3;
+    const b = kerbAt(stop.s + ds);
+    for (let extra = 0; extra <= 3; extra += 0.5) {
+      const x = b.x + b.rx * (b.o + extra), z = b.z + b.rz * (b.o + extra);
+      if (!shelterClear(x, z, b.rx, b.rz)) continue;
+      if (ds) { stop.s = ((stop.s + ds) % LEN + LEN) % LEN; stop.i = Math.round(stop.s / STEP) % N; }
+      return { x, z, h: b.h, rx: b.rx, rz: b.rz };
+    }
+  }
+  const b = kerbAt(stop.s);   // nowhere clear nearby: keep the old spot
+  return { x: b.x + b.rx * b.o, z: b.z + b.rz * b.o, h: b.h, rx: b.rx, rz: b.rz };
 }
 
 // ================================================================== a ride: the base for a bus or a cabin
@@ -528,8 +550,8 @@ function drawRouteOnMap() {
 }
 export function initEsTransit() {
   buildPath();
+  buildShelters();     // first: a stop beside a junction may slide along the route, and the map dots follow it
   drawRouteOnMap();
-  buildShelters();
   for (let i = 0; i < 3; i++) buses.push(new Bus(i, (i / 3) * LEN + 5));
   const T = CAP_SPOTS.tel;
   if (T) {

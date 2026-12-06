@@ -196,6 +196,9 @@ export function makeCharacter(look) {
     root.add(part);
     parts[name] = part;
   }
+  // head and arms hang off the torso, so a lean (running, skiing, sitting forward) carries them with it
+  // instead of leaving the head floating where the upright torso would have been
+  for (const name of ['Head', 'ArmL', 'ArmR']) { const q = parts[name]; q.position.sub(parts.Torso.position); parts.Torso.add(q); }
   return { root, parts };
 }
 

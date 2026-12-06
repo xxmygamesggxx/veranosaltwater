@@ -7,7 +7,7 @@ import { G, clamp, lerp, pick, rand } from './game.js';
 import { UI } from './ui.js';
 import { SFX } from './audio.js';
 import { menu } from './island.js';
-import { groundY } from './world.js';
+import { groundY, roadInto } from './world.js';
 import { collideCircle } from './physics.js';
 import { Person } from './people.js';
 import { recolor, makeCarModel } from './assets.js';
@@ -402,7 +402,7 @@ function buildLines() {
         if (!g) groups.push({ s: p.s, d }); else if (d < g.d) { g.s = p.s; g.d = d; }
       }
       if (groups.length > 1) { groups.sort((a, b) => a.s - b.s); const f = groups[0], l = groups[groups.length - 1]; if (f.s + L - l.s < 80) groups.pop(); }   // the loop's seam
-      for (const g of groups) { const s = g.s, [x, z, h] = pathAt(path, s); line.stops.push({ name: nm, s, x, z, kx: x - Math.cos(h) * 2.6, kz: z + Math.sin(h) * 2.6 }); }
+      for (const g of groups) { const st = kerbStop(path, L, g.s); line.stops.push({ name: nm, ...st }); }
     }
     line.stops.sort((a, b) => a.s - b.s);
     for (let i = 0; i < d.n; i++) { const b = new BoBus(line, i); line.buses.push(b); }
@@ -427,6 +427,17 @@ function etaText(line, st) {
 }
 let waitBus = null;
 function waitForBus(line, st) { waitBus = { line, st }; UI.notify(`🚌 Waiting for the ${line.name.split(' •')[0]} (${money(line.fare)}${G.boSki && G.boSki.S.passUntil > nowMin() && line.key === 'SK' ? ', free with your ski pass' : ''}).`, 2500); }
+// The stop's sign stands on the pavement: step right from the bus lane until clear of every road surface; beside a
+// junction (a side street to the right) slide the stop along the route to the nearest stretch with a kerb.
+function kerbStop(path, L, s0) {
+  for (let k = 0; k <= 16; k++) {
+    const s = ((s0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 3)) % L + L) % L, [x, z, h] = pathAt(path, s);
+    const rx = -Math.cos(h), rz = Math.sin(h);
+    for (let o = 2.6; o <= 9; o += 0.5) if (roadInto(x + rx * o, z + rz * o) < -0.6) return { s, x, z, kx: x + rx * o, kz: z + rz * o };
+  }
+  const [x, z, h] = pathAt(path, s0);
+  return { s: s0, x, z, kx: x - Math.cos(h) * 2.6, kz: z + Math.sin(h) * 2.6 };
+}
 const BUS_V = 10, DWELL = 12;
 function updateBuses(dt, near) {
   for (const line of LINES) {

@@ -162,13 +162,13 @@ export function buildBorealCity(scene, M, H) {
     snowCap(8, 5, r.maxX + 5, ry + 3.3, r.maxZ + 3.5);
     mapRect('#dff2ff', r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ);
     BO_SPOTS.rink = { ...r, y: ry, hut: [r.maxX + 5, r.maxZ + 7] };
-    // a big decorated tree in the square
-    const tx = (r.minX + r.maxX) / 2, tz = r.minZ - 12, ty = boHeight(tx, tz);
-    const tree = new THREE.Mesh(new THREE.ConeGeometry(4.5, 14, 10), mat(0x1d4430, 0.9)); tree.position.set(tx, ty + 7.5, tz); scene.add(tree);
+    // a big decorated tree in the square, on the paved strip west of the rink (north of the rink is the street)
+    const tx = r.minX - 6, tz = (r.minZ + r.maxZ) / 2, ty = boHeight(tx, tz);
+    const tree = new THREE.Mesh(new THREE.ConeGeometry(4, 14, 10), mat(0x1d4430, 0.9)); tree.position.set(tx, ty + 7.5, tz); scene.add(tree);
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.9), mat(0xffe27a, 0.3, 0.2, { emissive: 0xffd34a, emissiveIntensity: 1.2 })); star.position.set(tx, ty + 15.2, tz); scene.add(star);
     const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 90);
     const m4 = new THREE.Matrix4(), cols = [0xff4040, 0xffd040, 0x40a0ff, 0x60ff80, 0xffffff];
-    for (let i = 0; i < 90; i++) { const t = i / 90, a = t * 40, rr = 4.3 * (1 - t) + 0.3; bulbs.setMatrixAt(i, m4.makeTranslation(tx + Math.cos(a) * rr, ty + 1 + t * 13, tz + Math.sin(a) * rr)); bulbs.setColorAt(i, new THREE.Color(cols[i % cols.length])); }
+    for (let i = 0; i < 90; i++) { const t = i / 90, a = t * 40, rr = 3.8 * (1 - t) + 0.3; bulbs.setMatrixAt(i, m4.makeTranslation(tx + Math.cos(a) * rr, ty + 1 + t * 13, tz + Math.sin(a) * rr)); bulbs.setColorAt(i, new THREE.Color(cols[i % cols.length])); }
     bulbs.instanceMatrix.needsUpdate = true; bulbs.userData.noBatch = true; scene.add(bulbs);
     G.static.add({ minX: tx - 2, maxX: tx + 2, minZ: tz - 2, maxZ: tz + 2, minY: ty, maxY: ty + 15 });
   }
