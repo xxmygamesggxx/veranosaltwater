@@ -13,6 +13,9 @@ import { CZ_SPOTS, VOLCANO, LIGHTHOUSE, COVE, CZ_RUNWAY, STATION } from './ceniz
 import { UI } from './ui.js';
 import { SFX } from './audio.js';
 import { BO_SPOTS, BO_PEAK, BO_BASE, BO_MIRADOR, BO_VILLAGE, LAKES, TRAILS, TRAIL_PATHS, DIFF } from './boreal.js';
+import { ATTR, PLAZA, GATE, HOTELS, PK_SPOTS } from './park.js';
+import { ATTRS } from './attractions.js';
+import { OC_ST } from './oceanarium.js';
 
 const HASH = 'ecee2d4d19f2ae7f6f5a1c6e793cd2168429b197cebde1d35658a85a3048a388';
 const KEY = 'saltwater-admin';
@@ -69,6 +72,13 @@ const BO_TP = () => [
   ['🏘️ Villa Nieve (ski village)', -530, (BO_VILLAGE.minZ + BO_VILLAGE.maxZ) / 2], ['🎿 Ski base (Telecabina)', BO_BASE.x, BO_BASE.z],
   ['🏔️ Pico Boreal summit (440 m)', ...(BO_SPOTS.deck || [BO_PEAK.x, BO_PEAK.z])], ['🔭 Mirador Boreal', ...(BO_SPOTS.miradorDeck || [BO_MIRADOR.x, BO_MIRADOR.z])],
   ...LAKES.map((l) => ['🧊 ' + l.name, l.x + l.r * 0.5, l.z]),
+  ['🐋 Oceanario Boreal (entrance)', 790, -1690], ['🛥️ Marina Submarina (pier)', 1029, -1694],
+];
+// Isla Maravilla: the park's gate, plaza, every coaster's entrance, the hotels and the shuttle pier
+const PK_TP = () => [
+  ['🎟️ Park gate (tickets)', GATE.x + 20, GATE.z], ['🚕 Taxi rank (gate)', ...PK_SPOTS.taxi], ['🗼 Plaza Central', PLAZA.x + PLAZA.r + 6, PLAZA.z],
+  ...Object.values(ATTR).map((a) => ['🎢 ' + a.name, a.entry[0], a.entry[1]]),
+  ...HOTELS.map((h) => ['🏨 ' + h.name, h.minX - 8, (h.minZ + h.maxZ) / 2]), ['⛴️ Shuttle pier', ...PK_SPOTS.pier],
 ];
 function btn(label, fn, cls = '') { return `<button data-fn="${fn}" class="${cls}">${label}</button>`; }
 function render() {
@@ -88,6 +98,9 @@ function render() {
   <h3>Isla Boreal <small>(the winter island)</small></h3><div class="row">${BO_TP().map((p, i) => btn(p[0], 'btp' + i)).join('')}</div>
   <div class="row">${btn('⛷️ Free skis + day pass', 'bo:skis')}${btn('🏂 Free snowboard + day pass', 'bo:board')}${btn('Own skis and board', 'bo:own')}${btn('Reset ski records', 'bo:reset')}${btn('🌨️ Blizzard (storm)', 'bo:heavy')}${btn('🌨️ Snow (rain)', 'bo:light')}</div>
   <div class="row">${TRAILS.map((T, i) => btn(`<span style="color:${T.diff === 'black' ? '#ddd' : DIFF[T.diff].c}">●</span> Ski the ${T.name}`, 'bo:run' + i)).join('')}</div>
+  <h3>Isla Maravilla <small>(the theme park) • Oceanario &amp; submarines</small></h3><div class="row">${PK_TP().map((p, i) => btn(p[0], 'ptp' + i)).join('')}</div>
+  <div class="row">${btn('🎟️ Free annual park pass', 'pk:pass')}${btn('🕘 Park opening time (10:00)', 'pk:open')}${btn('🔧 Fix every ride', 'pk:fix')}${btn('💥 Break a ride (mechanics test)', 'pk:break')}</div>
+  <div class="row">${btn('🐋 Oceanario membership', 'pk:oc')}${btn('🛥️ Own both submarines', 'pk:subs')}${btn('🌑 Abyss Explorer at the trench', 'pk:trench')}${btn('🛥️ Join the Turista tour', 'pk:tour')}</div>
   <h3>Time &amp; weather</h3><div class="row">${[6, 9, 12, 17, 19.5, 22, 0].map((h) => btn(`${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`, 'hour' + h)).join('')}
     ${Object.keys(WEATHER).map((w) => btn(WEATHER[w].icon + ' ' + WEATHER[w].name, 'w:' + w)).join('')}</div>
   <h3>Missions</h3><div class="row">${(G.missionsAll || []).map((m, i) => btn(`${i + 1}. ${m.title}`, 'm' + i)).join('')}${btn('Unlock all', 'mall')}</div>`;
@@ -121,11 +134,29 @@ function act(fn) {
   else if (fn.startsWith('tp') && fn !== 'tpwp') { const p = TP()[+fn.slice(2)]; teleport(p[1], p[2]); }
   else if (fn.startsWith('btp')) { const p = BO_TP()[+fn.slice(3)]; teleport(p[1], p[2]); }
   else if (fn.startsWith('bo:')) boAct(fn.slice(3));
+  else if (fn.startsWith('ptp')) { const p = PK_TP()[+fn.slice(3)]; teleport(p[1], p[2]); }
+  else if (fn.startsWith('pk:')) pkAct(fn.slice(3));
   else if (fn === 'tpwp') { if (G.waypoint) teleport(G.waypoint[0], G.waypoint[1]); else UI.notify('Set a waypoint on the phone map first (C).'); }
   else if (fn.startsWith('hour')) setClock(+fn.slice(4));
   else if (fn.startsWith('w:')) setWeather(fn.slice(2));
   else if (fn === 'mall') { if (G.missions) G.missions.done = (G.missionsAll || []).length; UI.notify('All missions marked complete.'); }
   else if (fn.startsWith('m')) { toggle(false); G.startMission && G.startMission(+fn.slice(1)); }
+}
+// the park, the oceanarium and the subs: passes, ride faults, and straight into a submarine
+function pkAct(k) {
+  const PD = G.parkDbg, SD = G.subDbg;
+  if (k === 'pass') { if (PD) PD.S.annual = true; UI.notify('🎟️ Annual pass for Parque Maravilla.'); }
+  else if (k === 'open') setClock(10);
+  else if (k === 'fix') { for (const a of ATTRS) if (a.repaired) a.repaired(); UI.notify('🔧 Every ride is running.'); }
+  else if (k === 'break') { const ok = ATTRS.filter((a) => a.status === 'open'); if (!ok.length) { UI.notify('No ride is open to break (the park opens at 9:00).'); return; } const a = ok[Math.floor(Math.random() * ok.length)]; a.status = 'broken'; a.brokeAt = G.time; a.fixBy = G.time + 150; a.breakdowns = (a.breakdowns || 0) + 1; UI.notify(`💥 <b>${a.name}</b> has broken down. A mechanic is on the way.`); }
+  else if (k === 'oc') { OC_ST.annual = true; UI.notify('🐋 Oceanario annual membership.'); }
+  else if (k === 'subs') { if (SD) { SD.OWN.add('nautilus'); SD.OWN.add('abyss'); } UI.notify('🛥️ The Nautilus 2 and the Abyss Explorer are yours (Marina Submarina).'); }
+  else if (k === 'trench' && SD) {
+    toggle(false); const P = G.player; if (P.vehicle) P.exitVehicle();
+    const had = SD.OWN.has('abyss'); SD.OWN.add('abyss'); P.pos.set(1029, 2, -1694); SD.takeOut('abyss'); if (!had) SD.OWN.delete('abyss');
+    setTimeout(() => { const v = SD.SUBS.abyss; if (P.vehicle !== v) return; const z = -1900, x = 1950 + 120 * Math.sin(z / 300); v.place(x, SD.seabed(x, z) + 30, z, Math.PI); v.lights = true; }, 60);
+  }
+  else if (k === 'tour' && SD) { toggle(false); if (SD.TOUR.on) UI.notify('The tour is already out.'); else { if (G.player.vehicle) G.player.exitVehicle(); G.player.pos.set(1029, 2, -1694); SD.startTour(); } }
 }
 // ski shortcuts: gear, a day pass, or straight to the top of a piste with your skis on
 function boAct(k) {

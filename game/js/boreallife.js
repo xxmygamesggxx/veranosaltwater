@@ -15,7 +15,7 @@ import { setClock } from './weather.js';
 import { Ride } from './esmeraldatransit.js';
 import { BO, BO_SPOTS, BO_NODES, BO_EDGES, BO_VILLAGE, BO_BASE, BO_MIRADOR, BO_PEAK, BO_CITY, BO_BAY, boIn, boHeight } from './boreal.js';
 import { AURORA_EYE } from './borealcity.js';
-import { PK_SPOTS } from './park.js';
+import { PK, PK_SPOTS, PK_NODES, PK_EDGES, PK_LINK } from './park.js';
 
 const P = () => G.player;
 const money = (n) => '$' + Math.round(n).toLocaleString();
@@ -312,8 +312,10 @@ function cross(here, there, car, atBoreal, R) {
 }
 
 // ===================================================================== buses: the city loop and the ski shuttle (Rides that follow the roads)
-const NK = Object.fromEntries(BO_NODES.map((n) => [n.k, n]));
-const ADJ = {}; for (const [a, b] of BO_EDGES) { (ADJ[a] || (ADJ[a] = [])).push(b); (ADJ[b] || (ADJ[b] = [])).push(a); }
+// the graph runs on over the Puente Maravilla: the park island's roads join Boreal's (Línea 2 goes to the park gate)
+const PKN = PK_NODES.map((n) => ({ ...n, k: 'pk:' + n.k })), PKE = PK_EDGES.map(([a, b]) => ['pk:' + a, 'pk:' + b]);   // (the two islands share some node names)
+const NK = Object.fromEntries([...BO_NODES, ...PKN].map((n) => [n.k, n]));
+const ADJ = {}; for (const [a, b] of [...BO_EDGES, ...PKE, ['pk:' + PK_LINK[0], PK_LINK[1]]]) { (ADJ[a] || (ADJ[a] = [])).push(b); (ADJ[b] || (ADJ[b] = [])).push(a); }
 function route(a, b) {   // Dijkstra over the island's road graph
   const dist = { [a]: 0 }, prev = {}, open = new Set([a]);
   while (open.size) {
@@ -393,6 +395,9 @@ function buildLines() {
     { key: 'SK', name: 'Ski Shuttle • Estación Pico Boreal', label: 'SKI SHUTTLE', col: 0xd62f2f, n: 2, loop: false, fare: 6,
       via: ['c24', 'f0', 'v0', 'v3'],
       stops: [['c24', 'Puerto Aurora Centro'], ['f0', 'Terminal de Ferris'], ['v0', 'Villa Nieve'], ['v3', 'Estación Pico Boreal']] },
+    { key: 'L2', name: 'Bus Línea 2 • Parque Maravilla', label: 'L2 MARAVILLA', col: 0x9b5de5, n: 2, loop: false, fare: 4, pk: true,
+      via: ['oc', 'c24', 'bw', 'pk:g0'],
+      stops: [['oc', 'Oceanario Boreal'], ['c24', 'Puerto Aurora Centro'], ['bw', 'Puente Maravilla (Boreal)'], ['pk:g0', 'Parque Maravilla']] },
   ];
   for (const d of defs) {
     let keys = [];
@@ -450,6 +455,7 @@ function kerbStop(path, L, s0) {
 }
 const BUS_V = 10, DWELL = 12;
 function updateBuses(dt, near) {
+  const pp = P().vehicle ? P().vehicle.pos : P().pos, nearPk = pp.x > PK.minX - 300 && pp.x < PK.maxX + 300 && pp.z > PK.minZ - 300 && pp.z < PK.maxZ + 300;
   for (const line of LINES) {
     for (const b of line.buses) {
       if (b.dwell > 0) {
@@ -470,7 +476,7 @@ function updateBuses(dt, near) {
         b.s = (b.s + step) % line.L; d -= step;
         if (d < 0.3) { b.dwell = DWELL; b.atStop = b.nextStop; if (P().vehicle === b && b.getOff) { b.getOff = false; busGetOff(b); } }
       }
-      if (!near && P().vehicle !== b) { b.root.visible = false; continue; }
+      if (!(near || (line.pk && nearPk)) && P().vehicle !== b) { b.root.visible = false; continue; }
       b.root.visible = true;
       const [x, z, h] = pathAt(line.path, b.s);
       b.place(x, groundY(x, z, 400) + 0.05, z, h);

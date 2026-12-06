@@ -54,6 +54,7 @@ import { initFlatRides, updateFlatRides } from './flatrides.js';
 import { initParkLife, updateParkLife } from './parklife.js';
 import { initOceanarium, updateOceanarium } from './oceanarium.js';
 import { initSubmarines, updateSubmarines } from './submarines.js';
+import { initParkApp } from './parkapp.js';
 import { updateAttractions } from './attractions.js';
 import { initAdmin, initRedeem, updateAdmin } from './admin.js';
 
@@ -232,7 +233,7 @@ async function boot() {
   initPolice();
   initLife();
   initStreet();
-  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initCoasters(); initFlatRides(); initParkLife(); initOceanarium(); initSubmarines(); initAirliners(); initCeleste(); initStations();
+  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initCoasters(); initFlatRides(); initParkLife(); initOceanarium(); initSubmarines(); initParkApp(); initAirliners(); initCeleste(); initStations();
   clearRoadProps(scene);   // nothing decorative left standing in a traffic lane
   initMissions();
   initAdmin();

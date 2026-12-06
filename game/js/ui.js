@@ -157,7 +157,7 @@ export const UI = {
     if (G.mapMarks) for (const m of G.mapMarks) label(m.x, m.z, m.t, m.c);
     // Isla Esmeralda's Línea 1 buses (the route itself is on the base image)
     if (G.esTransit) for (const b of G.esTransit.buses) if (b !== P.vehicle && b.pos) dot(b.pos.x, b.pos.z, 4, '#1f7a5c', '#fff');
-    if (G.boLife) { for (const L of G.boLife.LINES) for (const b of L.buses) if (b !== P.vehicle && b.pos) dot(b.pos.x, b.pos.z, 4, L.key === 'SK' ? '#d62f2f' : '#1c64d6', '#fff'); for (const R of G.boLife.ROUTES) if (R.boat) dot(R.boat.position.x, R.boat.position.z, 5, '#0d3b66', '#fff'); }
+    if (G.boLife) { for (const L of G.boLife.LINES) for (const b of L.buses) if (b !== P.vehicle && b.pos) dot(b.pos.x, b.pos.z, 4, '#' + L.col.toString(16).padStart(6, '0'), '#fff'); for (const R of G.boLife.ROUTES) if (R.boat) dot(R.boat.position.x, R.boat.position.z, 5, '#0d3b66', '#fff'); }
     c.restore();
     // player arrow
     const h = P.vehicle ? P.vehicle.heading : P.heading;
