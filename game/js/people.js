@@ -1,6 +1,6 @@
 // People: pedestrians, shop clerks, police officers and the player
 import * as THREE from 'three';
-import { G, rand, randi, pick, clamp, wrapAngle, turnToward, alert, toWorld, toLocal, headingTo } from './game.js';
+import { G, rand, randi, pick, clamp, lerp, wrapAngle, turnToward, alert, toWorld, toLocal, headingTo } from './game.js';
 import { A, makeCharacter, randomLook } from './assets.js';
 import { collideCircle, losClear, raycastStatic, rayAABB } from './physics.js';
 import { groundY, isWater, blocks, ringPoint, nearestRingS, WATER_Y, blockAt, onBlock } from './world.js';
@@ -825,6 +825,14 @@ export class Person {
       p.ArmL.rotation.set(0, 0, 1.2 + lean * 0.4); p.ArmR.rotation.set(0, 0, -1.2 + lean * 0.4);
       p.Torso.rotation.x = v.riding ? 0.25 : 0.1;
       if (!v.riding && v.paddling) { this.root.rotation.set(1.45, 0, 0); p.ArmL.rotation.set(-2.6 + Math.sin(G.time * 6) * 0.8, 0, 0.2); p.ArmR.rotation.set(-2.6 - Math.sin(G.time * 6) * 0.8, 0, -0.2); p.LegL.rotation.set(0, 0, 0); p.LegR.rotation.set(0, 0, 0); }
+      return;
+    } else if (this.vehicle.isCoasterCar && !this.dead) {
+      // a coaster or flat-ride rider: seated, hands on the bar; on the big moments the braver ones throw their arms up
+      const v = this.vehicle, th = v.thrill || 0, brave = ((this.id * 7919) % 100) / 100;
+      p.LegL.rotation.set(-1.45, 0, 0.05); p.LegR.rotation.set(-1.45, 0, -0.05);
+      const up = this === G.player ? 0 : clamp((th - 0.25 - brave * 0.5) * 3, 0, 1), wave = Math.sin(G.time * 6 + this.id) * 0.15 * up;
+      p.ArmL.rotation.set(lerp(-0.9, -2.9, up) + wave, 0, lerp(-0.15, 0.35, up)); p.ArmR.rotation.set(lerp(-0.9, -2.9, up) - wave, 0, lerp(0.15, -0.35, up));
+      p.Torso.rotation.x = v.wet ? 0.25 : -0.05 * th;
       return;
     } else {
       p.LegL.rotation.set(-1.45, 0, 0.05); p.LegR.rotation.set(-1.45, 0, -0.05);

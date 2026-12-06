@@ -16,6 +16,7 @@ import { drawEsWildMap, wildArea } from './esmeraldawilddata.js';
 import { drawEsCoastMap } from './esmeraldacoastdata.js';
 import { CSP, cspIn, cspOnBlock, cspArea, CSP_NODES, CSP_EDGES, CSP_LINK, CSP_BRIDGE, CSP_BLOCK, buildSkyPort, drawSkyPortMap } from './skyport.js';
 import { BO, boIn, boHeight, boGround, boOnBlock, boArea, BO_LAND_MIN, BO_NODES, BO_EDGES, BO_BLOCKS, boExtraGround, buildBoreal, drawBorealMap } from './boreal.js';
+import { PK, pkIn, pkHeight, pkGround, pkOnBlock, pkArea, pkOnSand, PK_LAND_MIN, PK_NODES, PK_EDGES, PK_LINK, PK_BLOCKS, PK_BRIDGE, pkExtraGround, buildMaravilla, drawParkMap } from './park.js';
 import { buildBorealCity } from './borealcity.js';
 import { CZ, czInBounds, czHeight, czGround, czOnBlock, czArea, LAND_MIN, CZ_NODES, CZ_EDGES, CZ_BRIDGE_NODE, CZ_BLOCKS, buildCeniza, drawCenizaMap } from './ceniza.js';
 
@@ -62,6 +63,7 @@ export const BRIDGES = [
   ...SOL_BRIDGES,
   CE_BRIDGE,
   CSP_BRIDGE,
+  PK_BRIDGE,
 ];
 // moving or temporary ground (cruise ship decks...): objects with h(x, z, y) -> height | null
 export const EXTRA_GROUND = [];
@@ -69,6 +71,7 @@ const inR = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.max
 export const BR = { x0: 175, x1: 295, halfW: 7, h: 6.5 };
 function deckH(b, along) {
   if (along <= b.a0 || along >= b.a1) return 0;
+  if (b.deckFn) return b.deckFn(along);   // shaped decks (the Puente Maravilla meets two islands at their own levels)
   if (b === CE_BRIDGE) return ceDeckH(along);   // long, low causeway: ramps at the ends, flat in between
   return b.h * Math.sin(Math.PI * (along - b.a0) / (b.a1 - b.a0));
 }
@@ -89,6 +92,7 @@ export function landmass(x, z) {
   if (x >= AL.minX && x <= AL.maxX && z >= AL.minZ && z <= AL.maxZ) return 3;
   if (cspIn(x, z)) return 11;   // Celeste Sky Port (floating)
   if (boIn(x, z)) return boHeight(x, z) > BO_LAND_MIN ? 12 : 0;   // Isla Boreal
+  if (pkIn(x, z)) return pkHeight(x, z) > PK_LAND_MIN ? 13 : 0;   // Isla Maravilla (the theme park)
   if (solIn(x, z)) {
     for (const d of DECKS) if (inR(d, x, z)) return 6;
     if (solHeight(x, z) > SOL_LAND_MIN) return 8;
@@ -116,7 +120,7 @@ export function landmass(x, z) {
   return 0;
 }
 export const DECKS = [];   // wooden piers / docks over the water (walkable at y = 0.25)
-export function onSand(x, z) { return inR(WBEACH, x, z) || inR(GL_BEACH, x, z) || inR(SOL_BEACH, x, z) || (inR(ES_BEACH, x, z) && esIn(x, z)); }
+export function onSand(x, z) { return inR(WBEACH, x, z) || inR(GL_BEACH, x, z) || inR(SOL_BEACH, x, z) || (inR(ES_BEACH, x, z) && esIn(x, z)) || (pkIn(x, z) && pkOnSand(x, z)); }
 function inInt(v, arr) { for (const iv of arr) if (v >= iv[0] && v <= iv[1]) return true; return false; }
 export function onBlock(x, z) {
   const m = landmass(x, z);
@@ -128,6 +132,7 @@ export function onBlock(x, z) {
   if (m === 10) return ceOnBlock(x, z);
   if (m === 11) return cspOnBlock(x, z);
   if (m === 12) return boOnBlock(x, z);
+  if (m === 13) return pkOnBlock(x, z);
   return false;
 }
 export function groundY(x, z, y = 0) {
@@ -143,6 +148,7 @@ export function groundY(x, z, y = 0) {
   if (lm === 8) return solGround(x, z, y);
   if (lm === 9) return esGround(x, z, y);
   if (lm === 12) return boGround(x, z);
+  if (lm === 13) return pkGround(x, z);
   if (lm) return onBlock(x, z) ? 0.15 : 0;
   return -9;
 }
@@ -170,6 +176,7 @@ export function areaName(x, z) {
   if ((m === 9 || m === 6) && esIn(x, z)) { const wa = westArea(x, z) || wildArea(x, z); if (wa) return wa; }
   if (m === 9 || ((m === 0 || m === 6) && esIn(x, z))) return esArea(x, z);
   if (m === 11) return cspArea(x, z);
+  if (m === 13 || (m === 0 && x > PK.minX - 150 && x < PK.maxX + 60 && z > PK.minZ - 150 && z < PK.maxZ + 100)) return pkArea(x, z);
   if (m === 12 || (m === 0 && x > BO.minX - 150 && x < BO.maxX + 150 && z < BO.maxZ + 120)) return boArea(x, z);
   if (m === 0 && x > CSP.minX - 150 && x < CSP.maxX + 100 && z > CSP.minZ - 150 && z < 50) return 'Celeste Sound';
   if (m === 10 || ((m === 0 || m === 6) && ceNear(x, z, 120))) return ceArea(x, z);
@@ -307,6 +314,11 @@ function buildGraph() {
   const bo = {};
   for (const n of BO_NODES) { bo[n.k] = addNode(n.x, n.z); nodes[bo[n.k]].cz = true; nodes[bo[n.k]].bo = true; }
   for (const [a, b, w] of BO_EDGES) link(bo[a], bo[b], w);
+  // Isla Maravilla: its roads, joined to Isla Boreal's over the Puente Maravilla
+  const pk = {};
+  for (const n of PK_NODES) { pk[n.k] = addNode(n.x, n.z); nodes[pk[n.k]].cz = true; nodes[pk[n.k]].pk = true; }
+  for (const [a, b, w] of PK_EDGES) link(pk[a], pk[b], w);
+  if (pk[PK_LINK[0]] !== undefined && bo[PK_LINK[1]] !== undefined) link(pk[PK_LINK[0]], bo[PK_LINK[1]], 9);
   for (const [a, b] of CSP_EDGES) link(csp[a], csp[b]);
   if (nodeKey.has(CSP_LINK[0])) link(nodeKey.get(CSP_LINK[0]), csp[CSP_LINK[1]]);
   // Saltwater Point waterfront road: the two north-south streets run on to it
@@ -610,8 +622,11 @@ export function buildWorld(scene) {
   buildSkyPort(scene, M, { mesh, boxGeo, parkedSpots });
   buildBoreal(scene, M, { mesh, boxGeo });
   buildBorealCity(scene, M, { mesh, boxGeo, parkedSpots });
+  buildMaravilla(scene, M, { mesh, boxGeo, parkedSpots });
+  if (G.buildParkWorld) G.buildParkWorld(scene, M, { mesh, boxGeo, parkedSpots });   // parkbuild.js (registered by main.js's imports, like borealski)
   if (G.buildBorealSki) G.buildBorealSki(scene, M, { mesh, boxGeo, parkedSpots });   // (registered by borealski.js, which main.js imports: importing it here would loop the module graph)
   EXTRA_GROUND.push(boExtraGround);
+  EXTRA_GROUND.push(pkExtraGround);
   {
     const r = CSP_BLOCK, b = { minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, island: 'csp', district: 'Celeste Sky Port', road: { '+x': false, '-x': false, '+z': true, '-z': false }, lots: [] };
     b.cx = (r.minX + r.maxX) / 2; b.cz = (r.minZ + r.maxZ) / 2;
@@ -623,6 +638,14 @@ export function buildWorld(scene) {
   if (G.ceDeck) EXTRA_GROUND.push(G.ceDeck);
   for (const r of ES_BLOCKS) {
     const b = { minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, island: 'es', road: { '+x': true, '-x': true, '+z': true, '-z': true }, lots: [] };
+    b.cx = (r.minX + r.maxX) / 2; b.cz = (r.minZ + r.maxZ) / 2;
+    b.ring = { x0: r.minX + 2, x1: r.maxX - 2, z0: r.minZ + 2, z1: r.maxZ - 2 };
+    b.ring.len = 2 * (b.ring.x1 - b.ring.x0) + 2 * (b.ring.z1 - b.ring.z0);
+    blocks.push(b);
+  }
+  for (const r of PK_BLOCKS) {
+    if (r.park || r.lot) continue;   // the park itself is walked by its visitors (parklife.js), not the street population
+    const b = { minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, island: 'pk', district: 'Isla Maravilla', road: { '+x': true, '-x': true, '+z': true, '-z': true }, lots: [] };
     b.cx = (r.minX + r.maxX) / 2; b.cz = (r.minZ + r.maxZ) / 2;
     b.ring = { x0: r.minX + 2, x1: r.maxX - 2, z0: r.minZ + 2, z1: r.maxZ - 2 };
     b.ring.len = 2 * (b.ring.x1 - b.ring.x0) + 2 * (b.ring.z1 - b.ring.z0);
@@ -1305,6 +1328,7 @@ function buildMinimap() {
   drawCelesteMap(x, P, MAP.s);
   drawSkyPortMap(x, P, MAP.s);
   drawBorealMap(x, P, MAP.s);
+  drawParkMap(x, P, MAP.s);
   rect('#555a61', 193, 330, 14, 160);
   rect('#83807a', 22, 303, 100, 16);
   rect('#83807a', 162, 352, 6, 6);

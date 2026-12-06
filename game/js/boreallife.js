@@ -15,6 +15,7 @@ import { setClock } from './weather.js';
 import { Ride } from './esmeraldatransit.js';
 import { BO, BO_SPOTS, BO_NODES, BO_EDGES, BO_VILLAGE, BO_BASE, BO_MIRADOR, BO_PEAK, BO_CITY, BO_BAY, boIn, boHeight } from './boreal.js';
 import { AURORA_EYE } from './borealcity.js';
+import { PK_SPOTS } from './park.js';
 
 const P = () => G.player;
 const money = (n) => '$' + Math.round(n).toLocaleString();
@@ -483,6 +484,7 @@ function updateBuses(dt, near) {
 const STANDS = () => [
   { name: 'Terminal de Ferris', at: [BO_SPOTS.ferryIsland.kiosk[0] - 12, BO_SPOTS.ferryIsland.kiosk[1] - 14] },
   { name: 'Bahía Aurora', at: [108, -1482] },
+  { name: 'Parque Maravilla', at: [PK_SPOTS.taxi[0], PK_SPOTS.taxi[1]] },
   { name: 'Villa Nieve', at: [-526, -2140] },
   { name: 'Estación Pico Boreal', at: [BO_BASE.x - 22, BO_BASE.z - 18] },
   { name: 'Mirador Boreal', at: [BO_MIRADOR.x - 16, BO_MIRADOR.z + 26] },

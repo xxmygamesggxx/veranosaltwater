@@ -49,6 +49,10 @@ import { initEsRoutines, updateEsRoutines } from './esmeraldaroutines.js';
 import { initEsVenues, updateEsVenues } from './esmeraldavenueslife.js';
 import { initBorealSki, updateBorealSki } from './borealski.js';
 import { initBoreal, updateBoreal } from './boreallife.js';
+import { initCoasters, updateCoasters } from './coasters.js';
+import { initFlatRides, updateFlatRides } from './flatrides.js';
+import { initParkLife, updateParkLife } from './parklife.js';
+import { updateAttractions } from './attractions.js';
 import { initAdmin, initRedeem, updateAdmin } from './admin.js';
 
 window.LINES = LINES;
@@ -226,7 +230,7 @@ async function boot() {
   initPolice();
   initLife();
   initStreet();
-  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initAirliners(); initCeleste(); initStations();
+  initSolana(); initSupercars(); initTownShops(); initNPCBrain(); initApps(); initEsmeralda(); initEsWest(); initEsTransit(); initEsWild(); initEsCoast(); initEsRoutines(); initEsVenues(); initBorealSki(); initBoreal(); initCoasters(); initFlatRides(); initParkLife();initAirliners(); initCeleste(); initStations();
   clearRoadProps(scene);   // nothing decorative left standing in a traffic lane
   initMissions();
   initAdmin();
@@ -301,6 +305,9 @@ function updateCamera(dt) {
   if (I.down('ArrowRight')) { G.camYaw -= rot; G.camMoveT = G.time; }
   if (I.down('ArrowUp')) G.camPitch = clamp(G.camPitch + rot * 0.6, -1.25, 0.55);
   if (I.down('ArrowDown')) G.camPitch = clamp(G.camPitch - rot * 0.6, -1.25, 0.55);
+  // rides with their own camera (the coasters' on-board view) take over first
+  if (G.camOverrides) for (const f of G.camOverrides) if (f(camera, dt)) return;
+  camera.up.set(0, 1, 0);
   let tx, ty, tz, dist, shoulder;
   if (P.vehicle) {
     const v = P.vehicle;
@@ -804,7 +811,7 @@ function simulate(dt) {
   updatePolice(dt);
   updateLife(dt);
   updateStreet(dt);
-  updateSolana(dt); updateSupercars(dt); updateTownShops(dt); updateAirportPax(dt); updateApps(dt); updateEsmeralda(dt); updateEsWest(dt); updateEsTransit(dt); updateEsWild(dt); updateEsCoast(dt); updateEsRoutines(dt); updateEsVenues(dt); updateBorealSki(dt); updateBoreal(dt);
+  updateSolana(dt); updateSupercars(dt); updateTownShops(dt); updateAirportPax(dt); updateApps(dt); updateEsmeralda(dt); updateEsWest(dt); updateEsTransit(dt); updateEsWild(dt); updateEsCoast(dt); updateEsRoutines(dt); updateEsVenues(dt); updateBorealSki(dt); updateBoreal(dt); updateCoasters(dt); updateFlatRides(dt); updateParkLife(dt);updateAttractions(dt);
   updateServices(dt);
   updateMissions(dt);
   updateAdmin();

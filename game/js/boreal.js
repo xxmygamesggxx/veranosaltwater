@@ -116,6 +116,8 @@ const MID = (i) => i >= 5 && i <= 7;   // the columns over the bay: only the row
   for (const [k, x, z] of [['w1', -330, -1720], ['w2', -450, -1820], ['w3', -525, -1930], ['v0', -530, -2030], ['v1', -530, -2128], ['v2', -530, -2225], ['v3', -440, -2128], ['vp', -610, -2128]]) node(k, x, z);
   edge('c00', 'w1', 7); edge('w1', 'w2', 7); edge('w2', 'w3', 7); edge('w3', 'v0', 7);
   edge('v0', 'v1', 7); edge('v1', 'v2', 6.5); edge('v1', 'v3', 7); edge('v1', 'vp', 6.5);
+  // the road to the Puente Maravilla (Isla Maravilla, west across the strait): from the valley road to the bridge's embankment
+  node('bw', -724, -1925); edge('bw', 'w3', 8);
   // the mountain road: switchbacks from the top of the city up to the Mirador Boreal lodge
   const sw = [[600, -1840], [306, -1700], [530, -1898], [305, -1790], [414, -1888]];
   sw.forEach(([x, z], i) => node(`s${i}`, x, z));
@@ -183,6 +185,7 @@ const SUMMIT_Y = BO_PEAK.h;
     { w: circW(BO_BASE.x - 4, BO_BASE.z, 44, 40), t: () => BO_VILLAGE.y + 2.5 },   // the base area by the lifts
     { w: circW(BO_MIRADOR.x, BO_MIRADOR.z, BO_MIRADOR.r, 26), t: () => rawHeight(BO_MIRADOR.x, BO_MIRADOR.z) },
     { w: circW(BO_PEAK.x, BO_PEAK.z, BO_SUMMIT_R, 14), t: () => SUMMIT_Y },
+    { w: circW(-726, -1925, 15, 16), t: () => 3.5 },   // the Puente Maravilla's embankment (its deck ends at 3.5 m)
   ];
   for (const L of LAKES) { L.y = Math.round(rawHeight(L.x, L.z) - 6); LAKE_Y.push(L.y); }
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
