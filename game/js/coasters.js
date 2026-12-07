@@ -113,22 +113,34 @@ class Builder {
   twist(L, dir = 1) { return this.run(L, (t) => ({ roll: dir * 2 * Math.PI * ease(t) })); }
   // zero-g stall: roll to inverted on the way up, hang upside down over the top, roll back the same way on the way down
   stall(a, rIn, rc, rOut, dir = 1) { return this.rollHill(a, rIn, rc, rOut, (t) => dir * Math.PI * (sstep(0, 0.3, t) + sstep(0.7, 1, t))); }
-  // close the circuit: a smooth curve from here to (x, y, z) arriving with heading yaw, level, unbanked
-  closeTo(x, y, z, yaw, tension = 0.5) {
+  // close the circuit: a smooth curve from here to (x, y, z) arriving with heading yaw, level, unbanked. With a lead,
+  // the curve ends that far short of the point and a level straight runs in (so a whole train waits on the level)
+  closeTo(x, y, z, yaw, tension = 0.5, lead = 0) {
+    if (lead > 0) { this.closeTo(x - Math.sin(yaw) * lead, y, z - Math.cos(yaw) * lead, yaw, tension); return this.straight(lead); }
     const c = this.c, d = Math.hypot(x - c.x, z - c.z, y - c.y), m = d * tension * 2;
     this.closeFrom = { x: +c.x.toFixed(1), y: +c.y.toFixed(1), z: +c.z.toFixed(1), yawDeg: Math.round(c.yaw / D2R), pitchDeg: Math.round(c.pitch / D2R), rollDeg: Math.round(c.roll / D2R), L: Math.round(this.L), gap: Math.round(d) };
     const t0 = [Math.sin(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), Math.cos(c.yaw) * Math.cos(c.pitch)], t1 = [Math.sin(yaw), 0, Math.cos(yaw)];
-    const H = (u) => { const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2; return [h00 * c.x + h10 * m * t0[0] + h01 * x + h11 * m * t1[0], h00 * c.y + h10 * m * t0[1] + h01 * y + h11 * m * t1[1], h00 * c.z + h10 * m * t0[2] + h01 * z + h11 * m * t1[2]]; };
+    const x0 = c.x, y0 = c.y, z0 = c.z;   // the curve's fixed start (the cursor moves along it below)
+    const H = (u) => { const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2; return [h00 * x0 + h10 * m * t0[0] + h01 * x + h11 * m * t1[0], h00 * y0 + h10 * m * t0[1] + h01 * y + h11 * m * t1[1], h00 * z0 + h10 * m * t0[2] + h01 * z + h11 * m * t1[2]]; };
     let len = 0, pp = H(0); const N = 400; for (let i = 1; i <= N; i++) { const q = H(i / N); len += Math.hypot(q[0] - pp[0], q[1] - pp[1], q[2] - pp[2]); pp = q; }
-    const n = Math.max(2, Math.round(len / 0.5)), r0 = c.roll, x0 = c.x, y0 = c.y, z0 = c.z;
+    const n = Math.max(2, Math.round(len / 0.5)), r0 = c.roll;
     let prevP = [x0, y0, z0];
     for (let i = 1; i <= n; i++) {
       const p = H(i / n), dx = p[0] - prevP[0], dy = p[1] - prevP[1], dz = p[2] - prevP[2], hl = Math.hypot(dx, dz);
       c.x = p[0]; c.y = p[1]; c.z = p[2]; c.yaw = Math.atan2(dx, dz); c.pitch = Math.atan2(dy, hl); c.roll = r0 * (1 - ease(i / n));
       prevP = p; this.push();
     }
+    c.yaw = yaw; c.pitch = 0; c.roll = 0;   // it arrives exactly level (a lead straight after it stays level)
     this.L += len;
     return this;
+  }
+  // rise or fall to height y over length L along a smooth S (no change of curvature at either end)
+  glideTo(y, L) {
+    const dy = y - this.c.y, n = Math.max(1, Math.round(L / 0.5)), p0 = this.c.pitch;
+    const h = (A) => { let s = 0; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; s += Math.sin(p0 + A * (1 - Math.cos(2 * Math.PI * t)) / 2) * L / n; } return s; };
+    let lo = -1.2, hi = 1.2; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (h(mid) < dy) lo = mid; else hi = mid; }
+    const A = (lo + hi) / 2;
+    return this.run(L, (t) => ({ pitch: A * (1 - Math.cos(2 * Math.PI * t)) / 2 }));
   }
 }
 
@@ -240,17 +252,18 @@ function buildSupports(tr, st, key) {
       if (st.wood) { for (const sd of [-1, 1]) { const x = bx + _r.x * sd * 1.6, z = bz + _r.z * sd * 1.6; wood.push([x, gy, z, by - gy + 0.2]); } beams.push([bx, by - 0.1, bz, 3.6, Math.atan2(_r.x, _r.z)]); }
       else cols.push([bx, gy, bz, by - gy + 0.2, st.colR || 0.45]);
     } else {
-      // gantry: a column 3.2 m to one side, an arm across at the track's height
+      // gantry: a column to one side and a level arm across to the spine (the spine is under the rails when the
+      // track is upright, over them when it is upside down, behind them when it is vertical: the arm never crosses the rails)
       for (const sd of [1, -1]) {
         // sideways, level: perpendicular to the track's horizontal direction (or along its right where it is vertical)
         let hx = _t.x, hz = _t.z, hl = Math.hypot(hx, hz), px, pz;
         if (hl > 0.2) { px = -hz / hl; pz = hx / hl; } else { const rl = Math.hypot(_r.x, _r.z) || 1; px = _r.x / rl; pz = _r.z / rl; }
-        const x = _p.x + px * sd * 3.4, z = _p.z + pz * sd * 3.4;
+        const x = bx + px * sd * 3.4, z = bz + pz * sd * 3.4;
         if (!freeAt(x, z)) continue;
-        const top = _p.y + Math.max(1.2, Math.abs(_u.y) * 1.6), gy2 = ground(x, z);
+        const top = by, gy2 = ground(x, z);
         if (top - gy2 < 2) break;
-        cols.push([x, gy2, z, top - gy2, (st.colR || 0.45) * 0.85]);
-        beams.push([(x + _p.x) / 2, top, (z + _p.z) / 2, Math.hypot(x - _p.x, z - _p.z) + 0.6, Math.atan2(x - _p.x, z - _p.z)]);
+        cols.push([x, gy2, z, top - gy2 + 0.25, (st.colR || 0.45) * 0.85]);
+        beams.push([(x + bx) / 2, top, (z + bz) / 2, Math.hypot(x - bx, z - bz) + 0.6, Math.atan2(x - bx, z - bz)]);
         break;
       }
     }
@@ -512,9 +525,9 @@ export const LAYOUTS = {
       b.pitchTo(-24 * D2R, 300).diveTo(PK_Y + 4, 24, 520);          // the long dive back to the ground
       b.pitchTo(14 * D2R, 180).zone('trim', 140, { v: 24, a: 8, from: 34 });   // camelback (floater airtime), trims on its far side
       b.pitchTo(-14 * D2R, 280).pitchTo(0, 180).straight(23);
-      b.mark('final').zone('brake', 80, { v: 6, a: 9 }).straight(80);
+      b.mark('final').zone('brake', 80, { v: 6, a: 9 }).glideTo(H0, 80);   // brakes, easing down to station height
       b.turn(180, 115, 14, 0);                                      // the slow turn home
-      b.closeTo(x0, H0, -2400 + 0.001, W_, 0.5);
+      b.closeTo(x0, H0, -2400 + 0.001, W_, 0.5, 6);     // the last 6 m level: the whole train waits on the level
       return b;
     },
   },
@@ -535,7 +548,7 @@ export const LAYOUTS = {
       b.hill(36, 70, 80, 36, 80).hill(26, 60, 75, 26, 70);
       for (let i = 0; i < 2; i++) b.hill(10, 80, 90, 10, 80);       // bunny hops (floater airtime)
       b.zone('trim', 50, { v: 12, a: 6 }).straight(36);
-      b.mark('final').zone('brake', 60, { v: 5, a: 7 }).straight(60);
+      b.mark('final').zone('brake', 60, { v: 5, a: 7 }).glideTo(H0, 60);   // brakes, easing down to station height
       b.turn(180, 43, 10, 0);
       b.closeTo(x0, H0, -1660 + 0.001, W_, 0.5);
       return b;
@@ -552,19 +565,24 @@ export const LAYOUTS = {
       b.straight(6).mark('stop').straight(20).mark('block');
       b.zone('launch', 56, { v: 22.3, a: 9.3 }).straight(56);                         // launch 1: 0–80 km/h
       b.turn(90, 34, 40, 16).pitchTo(0, 50);                                          // rising left turn
-      b.pitchTo(-6 * D2R, 60).rollBy(-Math.PI, 26).pitchTo(-16 * D2R, 50).rollBy(-Math.PI, 26).pitchTo(0, 60);   // inversion 1: the inverted dive
+      b.pitchTo(-6 * D2R, 60).rollBy(-Math.PI, 26).pitchTo(-10 * D2R, 50).rollBy(-Math.PI, 26).pitchTo(0, 60);   // inversion 1: the inverted dive (back to grade, not below it)
       b.turn(180, 38, 55, 0);                                                         // the low swoop
       b.straight(10);
-      b.zone('launch', 100, { v: 31.4, a: 13 }).straight(70);                         // launch 2: 0–113 km/h (the LSMs carry on up the hat)
-      b.pitchTo(88 * D2R, 38).run(3, (t) => ({ yaw: -Math.PI / 2 * ease(t) }));       // up the top hat; a quarter twist on the vertical
-      b.pitchTo(-80 * D2R, 14).diveTo(PK_Y + 2.4, 80, 34);                            // the 80° drop
+      b.zone('launch', 70, { v: 32.8, a: 13 }).straight(40.4);                        // launch 2: 0–118 km/h (the LSMs carry on up the hat; a little over the
+                                                                                      // real 113 so the train clears the longer, gentler twisting crest; the
+                                                                                      // straight is 30 m shorter so the drop lands where it always did)
+      b.pitchTo(80 * D2R, 38);                                                        // up the top hat...
+      // ...a long twisting crest: a quarter turn over 61 m, its curvature easing in and out (gentle where the train is
+      // fast, tightest only at the very top where it is slowest: about 39 km/h over the top)
+      b.run(160 * D2R * 22, (t) => ({ pitch: -160 * D2R * ease(t), yaw: -Math.PI / 2 * ease(t) }));
+      b.diveTo(PK_Y + 2.4, 80, 38);                                                   // the 80° drop
       b.turn(-90, 50, 66, 0);
       b.stall(30, 60, 50, 60, 1);                                                     // inversion 2: zero-g stall
       b.pitchTo(28 * D2R, 50).straight(6).turn(160, 40, 112, -56, null, 0.2).pitchTo(0, 50);   // the high overbanked turn
       b.straight(60).zeroG(20, 60, 70, 60, -1);                                       // inversion 3: zero-g roll over the lake
       b.turn(110, 40, 65, 0).straight(10).twist(30, 1);                               // inversion 4: inline twist
-      b.mark('final').zone('brake', 50, { v: 5, a: 7 }).straight(50);
-      b.closeTo(x0, H0, z0 + 0.001, N_, 0.5);
+      b.mark('final').zone('brake', 50, { v: 5, a: 7 }).glideTo(H0, 50);   // brakes, easing down to station height
+      b.closeTo(x0, H0, z0 + 0.001, N_, 0.5, 8);
       return b;
     },
   },
@@ -586,7 +604,7 @@ export const LAYOUTS = {
       b.stall(24, 40, 40, 40, -1);                                  // zero-g stall
       b.turn(90, 30, 50, 0).turn(90, 28, 45, 0);
       for (let i = 0; i < 3; i++) b.hill(12, 30, 32, 12, 30);
-      b.mark('final').zone('brake', 40, { v: 5, a: 6 }).straight(40);
+      b.mark('final').zone('brake', 40, { v: 5, a: 6 }).glideTo(H0, 40);   // brakes, easing down to station height
       b.turn(90, 18, 15, 0);
       b.closeTo(x0, H0, z0 + 0.001, W_, 0.5);
       return b;
@@ -603,7 +621,7 @@ export const LAYOUTS = {
       b.hill(9, 22, 22, 9, 22).hill(9, 22, 22, 9, 22);
       b.straight(22).turn(-180, 20, 18, 0);
       b.mark('final').zone('brake', 12, { v: 2.2, a: 4 }).straight(4);
-      b.closeTo(x0, Y, z0 + 0.001, E_, 0.5);
+      b.closeTo(x0, Y, z0 + 0.001, E_, 0.5, 4);
       return b;
     },
   },
@@ -620,7 +638,7 @@ export const LAYOUTS = {
       b.zone('tyres', 36, { v: 3 }).straight(8).turn(90, 14, 0);
       b.pitchTo(-45 * D2R, 16).mark('drop').diveTo(PK_Y + 0.6, 45, 18);
       b.mark('splash').zone('tyres', 30, { v: 2.4, dec: 9 }).zone('tyres', 90, { v: 2.4, from: 30 }).straight(30);
-      b.turn(90, 12, 0);
+      b.turn(90, 9.3, 0);                                            // (this radius lines the channel up with the dock)
       b.mark('final').zone('brake', 8, { v: 1.8, a: 3 }).straight(8);
       b.closeTo(x0, Y, z0 + 0.001, W_, 0.5);
       return b;
