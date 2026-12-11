@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, rand, randi, pick, clamp, lerp, wrapAngle, turnToward, alert, toWorld, toLocal, headingTo } from './game.js';
 import { A, makeCharacter, randomLook } from './assets.js';
+import { animateHuman } from './humans.js';
 import { collideCircle, losClear, raycastStatic, rayAABB } from './physics.js';
 import { groundY, isWater, blocks, ringPoint, nearestRingS, WATER_Y, blockAt, onBlock } from './world.js';
 import { FX } from './effects.js';
@@ -92,6 +93,7 @@ function fitSeat(p, v, seat) {
     fit = { dy: 0, s: 0.9 };
     const r = v.root, pos = r.position.clone(), q = r.quaternion.clone();
     r.position.set(0, 0, 0); r.quaternion.identity(); r.updateMatrixWorld(true);
+    p.root.traverse((o) => { if (o.isSkinnedMesh) o.boundingBox = null; });   // measured in the seated pose
     _fitBox.setFromObject(p.root); _fitBox.getCenter(_fitC);
     const headTop = _fitBox.max.y, base = p.root.position.y;
     const mine = new Set(); p.root.traverse((o) => mine.add(o));
@@ -119,7 +121,8 @@ export class Person {
     this.kind = kind;
     this.look = opts.look || randomLook(kind);
     const m = makeCharacter(this.look);
-    this.root = m.root; this.parts = m.parts;
+    this.root = m.root; this.parts = m.parts; this.rig = m.rig || null;
+    if (m.look) this.look = m.look;
     G.scene.add(this.root);
     this.pos = new THREE.Vector3(x, groundY(x, z), z);
     this.heading = opts.heading || 0;
@@ -147,7 +150,7 @@ export class Person {
     if (i >= 0) G.people.splice(i, 1);
     this.removed = true;
   }
-  say(text, voice = true) { UI.bubble(this, text, voice); }
+  say(text, voice = true) { UI.bubble(this, text, voice); this.talkUntil = G.time + 1.2 + text.length * 0.05; }
 
   // -------------------------------------------------------------- equipment
   setWeapon(name) {
@@ -183,6 +186,7 @@ export class Person {
     else this.root.position.set(seat === 0 ? 0.42 : -0.42, seatY, v.modelKey === 'sports' ? -0.3 : -0.15);
     this.root.rotation.set(0, 0, 0);
     this.root.scale.setScalar(0.9);
+    if (this.rig) this.animate(0);   // seated before the head is measured against the roof
     if (!v.isAircraft && !v.isBoat && v.modelKey !== 'dirtbike') fitSeat(this, v, seat);
     this.state = 'driving'; this.aiming = false;
     if (this.weaponMesh) this.weaponMesh.visible = false;
@@ -794,6 +798,7 @@ export class Person {
 
   // -------------------------------------------------------------- animation
   animate(dt) {
+    if (this.rig) { animateHuman(this, dt, WEAPONS); return; }
     const p = this.parts;
     if (!this.vehicle) {
       this.root.position.copy(this.pos);

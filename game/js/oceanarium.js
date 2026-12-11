@@ -414,7 +414,7 @@ function researchMenu() {
 function giftMenu() {
   menu('TIENDA DEL OCEANARIO', 'GIFTS', [
     { name: 'Orca plush', price: 24, kind: 'custom', buy: () => { UI.notify('🐋 A plush orca. Very soft.', 2500); } },
-    { name: 'Oceanario hoodie (navy)', price: 45, kind: 'custom', buy: () => { const pl = P(); recolor(pl, { ...pl.look, shirt: 0x1d4f6e }); UI.notify('🧥 Warm, and it says OCEANARIO BOREAL.', 2500); } },
+    { name: 'Oceanario hoodie (navy)', price: 45, kind: 'custom', buy: () => { const pl = P(); recolor(pl, { ...pl.look, top: 'hoodie', shirt: 0x1d4f6e }); UI.notify('🧥 Warm, and it says OCEANARIO BOREAL.', 2500); } },
     { name: 'Penguin beanie', price: 18, kind: 'custom', buy: () => { const pl = P(); recolor(pl, { ...pl.look, hat: 'beanie', hatC: 0x15181c }); UI.notify('🐧 Beanie with a penguin face.', 2500); } },
   ], [834.5, -1704], { greet: [] });
 }

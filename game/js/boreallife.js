@@ -551,7 +551,7 @@ function cafeMenu(c) {
 const WINTER = [[0x8b1e2d, 'Burgundy parka'], [0x1f3b5c, 'Navy down jacket'], [0x2f5d3a, 'Forest-green wool coat'], [0xe8e2d4, 'Cream fleece'], [0x111111, 'Black puffer']];
 function shopMenu(s) {
   let items;
-  if (s.kind === 'coats' || s.kind === 'outdoor') items = WINTER.map(([c, n]) => ({ name: `${n} + beanie`, price: s.kind === 'coats' ? 140 : 110, kind: 'custom', buy: () => { const p = P(); recolor(p, { ...p.look, shirt: c, hat: 'beanie', hatC: c === 0x111111 ? 0xb3261e : 0x222222 }); UI.notify('🧥 Much warmer.'); } }));
+  if (s.kind === 'coats' || s.kind === 'outdoor') items = WINTER.map(([c, n]) => ({ name: `${n} + beanie`, price: s.kind === 'coats' ? 140 : 110, kind: 'custom', buy: () => { const p = P(); recolor(p, { ...p.look, top: 'jacket', shirt: c, hat: 'beanie', hatC: c === 0x111111 ? 0xb3261e : 0x222222 }); UI.notify('🧥 Much warmer.'); } }));
   else if (s.kind === 'pharmacy') items = [{ name: 'First-aid kit (+60 HP)', price: 25, kind: 'heal', value: 60 }, { name: 'Lip balm and hand warmers (+15 HP)', price: 6, kind: 'heal', value: 15 }];
   else if (s.kind === 'grocery') items = [{ name: 'Rye crispbread and cheese (+20 HP)', price: 5, kind: 'heal', value: 20 }, { name: 'Thermos of soup (+35 HP)', price: 8, kind: 'heal', value: 35 }];
   else if (s.kind === 'choc') items = [{ name: 'Box of truffles (+20 HP)', price: 14, kind: 'heal', value: 20 }, { name: 'Thick drinking chocolate (+25 HP)', price: 6, kind: 'heal', value: 25 }];
@@ -561,7 +561,7 @@ function shopMenu(s) {
 }
 function mallMenu() {
   menu('GALERÍA CRISTAL', 'THE GLASS DOMES OF PUERTO AURORA  •  OPEN EVERY DAY', [
-    ...WINTER.slice(0, 3).map(([c, n]) => ({ name: `${n} (Nordic Outfitters)`, price: 180, kind: 'custom', buy: () => { const p = P(); recolor(p, { ...p.look, shirt: c, hat: 'beanie', hatC: 0x222222 }); UI.notify('🛍️ Bought at Nordic Outfitters.'); } })),
+    ...WINTER.slice(0, 3).map(([c, n]) => ({ name: `${n} (Nordic Outfitters)`, price: 180, kind: 'custom', buy: () => { const p = P(); recolor(p, { ...p.look, top: 'jacket', shirt: c, hat: 'beanie', hatC: 0x222222 }); UI.notify('🛍️ Bought at Nordic Outfitters.'); } })),
     { name: 'Food court: cinnamon bun and coffee (+25 HP)', price: 7, kind: 'heal', value: 25 },
     { name: 'Random new outfit', price: 90, kind: 'outfit' },
   ], BO_SPOTS.mall, { greet: [] });
@@ -582,7 +582,7 @@ function portMenu() {
 // ===================================================================== people, dressed for the cold
 const COATS = [0x8b1e2d, 0x1f3b5c, 0x2f5d3a, 0xe8e2d4, 0x111111, 0x5b4636, 0x6c3d8c, 0xb3261e, 0x0f6f73, 0x3a3f45];
 function winterLook(base) {
-  return { ...(base || {}), shirt: pick(COATS), pants: pick([0x111111, 0x1d2b3a, 0x2b2b2b, 0x3a2a1a, 0x4a4a52]), shoes: pick([0x111111, 0x3a2414]), hat: Math.random() < 0.75 ? 'beanie' : null, hatC: pick(COATS) };
+  return { ...(base || {}), top: pick(['jacket', 'jacket', 'hoodie', 'longsleeve']), bottom: 'pants', shirt: pick(COATS), pants: pick([0x111111, 0x1d2b3a, 0x2b2b2b, 0x3a2a1a, 0x4a4a52]), shoes: pick([0x111111, 0x3a2414]), hat: Math.random() < 0.75 ? 'beanie' : null, hatC: pick(COATS) };
 }
 const actors = [];
 function actor(x, z, look, task, extra = {}) {

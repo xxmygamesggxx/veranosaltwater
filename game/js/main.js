@@ -651,6 +651,7 @@ function updateLights(dt) {
       if (p.vehicle) continue;
       const d = Math.abs(p.pos.x - pp.x) + Math.abs(p.pos.z - pp.z);
       p.root.visible = d < 150 && !p.asleep;
+      if (p.rig) p.rig.inner.matrixWorldAutoUpdate = p.root.visible;   // no bone matrices for people nobody sees
       const sh = d < 55;
       if (p.shadowOn !== sh) { p.shadowOn = sh; p.root.traverse((o) => { if (o.isMesh) o.castShadow = sh; }); }
     }

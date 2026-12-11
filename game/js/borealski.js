@@ -15,7 +15,7 @@ import { menu } from './island.js';
 import { groundY, isWater } from './world.js';
 import { collideCircle } from './physics.js';
 import { Person } from './people.js';
-import { recolor } from './assets.js';
+import { recolor, randomLook } from './assets.js';
 import { Ride } from './esmeraldatransit.js';
 import { BO, BO_PEAK, BO_VILLAGE, BO_BASE, BO_MIRADOR, BO_SPOTS, VILLAGE_BLOCKS, LIFTS, TRAILS, TRAIL_PATHS, DIFF, boHeight, boSurface, boTrailAt, boIn } from './boreal.js';
 
@@ -557,7 +557,7 @@ function npcAtTop(q, lr, up) {
 }
 function winterSkierLook() {
   const J = [0xd62f2f, 0x1c64d6, 0xf0c419, 0x2c7a4b, 0xe0592a, 0x6c3d8c, 0x111111, 0xffffff, 0x0f6f73, 0xff6fa8];
-  return { skin: pick([0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac]), shirt: pick(J), pants: pick([0x111111, 0x1d2b3a, 0x2b2b2b, 0x3a2a1a, 0xf2f2f2]), hair: pick([0x1a1a1a, 0x4a2e15, 0xc9a050]), shoes: 0x111111, hat: 'beanie', hatC: pick(J), glasses: Math.random() < 0.6 ? 'shades' : null };
+  return { ...randomLook('ped'), top: 'jacket', bottom: 'pants', skin: pick([0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac]), shirt: pick(J), pants: pick([0x111111, 0x1d2b3a, 0x2b2b2b, 0x3a2a1a, 0xf2f2f2]), hair: pick([0x1a1a1a, 0x4a2e15, 0xc9a050]), shoes: 0x111111, hat: 'beanie', hatC: pick(J), glasses: Math.random() < 0.6 ? 'shades' : null };
 }
 function makeSkier(i) {
   const t = i % TRAILS.length, P_ = TRAIL_PATHS[t];
@@ -671,7 +671,7 @@ function gearMenu() {
   ];
   menu('BOREAL PRO SHOP', 'SKIS  •  SNOWBOARDS  •  CLOTHING', items, BO_SPOTS.gear, { greet: [] });
 }
-function wearJacket() { const p = P(); if (!S.jacket || !p) return; recolor(p, { ...p.look, shirt: S.jacket, hat: 'beanie', hatC: S.jacket === 0x111111 ? 0xd62f2f : 0x111111 }); }
+function wearJacket() { const p = P(); if (!S.jacket || !p) return; recolor(p, { ...p.look, top: 'jacket', shirt: S.jacket, hat: 'beanie', hatC: S.jacket === 0x111111 ? 0xd62f2f : 0x111111 }); }
 const clockAt = (m) => { const mm = ((Math.floor(m) % 1440) + 1440) % 1440; return `${String(Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`; };
 function ticketMenu() {
   const items = () => [

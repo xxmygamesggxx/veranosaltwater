@@ -314,6 +314,16 @@ function clothesMenu(shop) {
     { name: 'New shirt (random colour)', price: 60, kind: 'custom', buy: () => dress({ shirt: pick(SHIRTS) }) },
     { name: 'New pants (random colour)', price: 60, kind: 'custom', buy: () => dress({ pants: pick(PANTS) }) },
   ];
+  // styles (the realistic people only; the old blocky ones have one cut of everything)
+  if (L.top !== undefined) {
+    for (const [k, n, pr] of [['tshirt', 'T-shirt', 40], ['tank', 'Tank top', 30], ['longsleeve', 'Long-sleeve top', 55], ['hoodie', 'Hoodie', 75], ['jacket', 'Jacket', 140]].concat(L.sex === 'f' ? [['dress', 'Summer dress', 90]] : []))
+      items.push({ name: L.top === k ? `${n} (new colour)` : n, price: pr, kind: 'custom', buy: () => dress({ top: k, shirt: pick(SHIRTS), bottom: k === 'dress' ? null : (L.bottom || 'pants') }) });
+    for (const [k, n, pr] of [['pants', 'Trousers', 60], ['shorts', 'Shorts', 40]].concat(L.sex === 'f' ? [['skirt', 'Skirt', 50]] : []))
+      items.push({ name: L.bottom === k ? `${n} (new colour)` : n, price: pr, kind: 'custom', buy: () => dress({ bottom: k, pants: pick(PANTS), top: L.top === 'dress' ? 'tshirt' : L.top }) });
+    for (const [k, n] of [['short', 'Short'], ['crop', 'Crop'], ['side', 'Side part'], ['buzz', 'Buzz cut'], ['curly', 'Curls'], ['afro', 'Afro'], ['long', 'Long'], ['bob', 'Bob'], ['ponytail', 'Ponytail'], ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['bald', 'Shaved']])
+      items.push({ name: `Haircut: ${n}`, price: 25, kind: 'custom', disabled: L.hs === k ? 'That\'s your cut.' : null, buy: () => dress({ hs: k }) });
+    if (L.sex === 'm') items.push({ name: L.beard > 0.3 ? 'Shave the beard' : 'Grow a beard', price: 15, kind: 'custom', buy: () => dress({ beard: L.beard > 0.3 ? 0.1 : 0.85 }) });
+  }
   for (const [k, n, pr] of HATS) items.push({ name: L.hat === k ? `${n} (new colour)` : n, price: pr, kind: 'custom', buy: () => dress({ hat: k, hatC: pick(HATCOLS) }) });
   for (const [k, n, pr] of GLASSES) items.push({ name: n, price: pr, kind: 'custom', disabled: L.glasses === k ? 'You\'re wearing those.' : null, buy: () => dress({ glasses: k }) });
   items.push({ name: 'Take off hat & glasses', price: 0, kind: 'custom', buy: () => { dress({ hat: null, glasses: null }); return false; } });

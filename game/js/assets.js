@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pick } from './game.js';
+import { HUM, loadHumans, makeHuman, randomHumanLook, completeLook } from './humans.js';
 
 export const A = {};
 const NAMES = ['car', 'sports', 'suv', 'police', 'plane', 'heli', 'wheel', 'character', 'pistol', 'rifle', 'counter', 'shelf', 'fridge',
@@ -13,7 +14,9 @@ const NAMES = ['car', 'sports', 'suv', 'police', 'plane', 'heli', 'wheel', 'char
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   let done = 0;
-  await Promise.all(NAMES.map(async (n) => {
+  const total = NAMES.length + 1;
+  const humans = loadHumans().then(() => onProgress && onProgress(++done / total));
+  await Promise.all([humans, ...NAMES.map(async (n) => {
     const g = await loader.loadAsync('assets/' + n + '.glb');
     A[n] = g.scene;
     g.scene.traverse((o) => {
@@ -27,8 +30,8 @@ export async function loadAssets(onProgress) {
       }
       if (m.name === 'Leaves') { m.roughness = 0.9; }
     });
-    onProgress && onProgress(++done / NAMES.length);
-  }));
+    onProgress && onProgress(++done / total);
+  })]);
 }
 
 // ---------- cars
@@ -133,6 +136,10 @@ const PANTS = [0x1d2533, 0x2c2c2e, 0x55493a, 0x3a4b63, 0x6b6b66, 0x2e3d2a, 0xb3a
 const HAIRS = [0x0e0a08, 0x3b2414, 0x6b4a26, 0xb08a50, 0x8a8a8a, 0x5a1d0e];
 
 export function randomLook(kind) {
+  if (HUM.ok) {
+    if (kind === 'player') return completeLook({ sex: 'm', h: 1.0, wt: 0, mu: 0.35, face: [0, 0, 0.2, 0.1, 0.1], skin: 0xc68e64, shirt: 0xe8e6e0, pants: 0x27344d, hair: 0x120c08, shoes: 0x2a1a12, eye: 0x3b2414, hs: 'short', top: 'tshirt', bottom: 'pants', beard: 0.15 });
+    return randomHumanLook(kind);
+  }
   if (kind === 'cop') return { skin: pick(SKINS), shirt: 0x1b2a4a, pants: 0x141c2e, hair: pick(HAIRS), shoes: 0x050505, cap: 0x10182a };
   if (kind === 'clerk') return { skin: pick(SKINS), shirt: pick([0xc0392b, 0x2e86c1, 0x27ae60, 0xf39c12]), pants: pick(PANTS), hair: pick(HAIRS), shoes: 0x1a1a1a };
   if (kind === 'player') return { skin: 0xc68e64, shirt: 0xe8e6e0, pants: 0x27344d, hair: 0x120c08, shoes: 0x2a1a12 };
@@ -183,6 +190,7 @@ function partGeo(name, look) {
 }
 
 export function makeCharacter(look) {
+  if (HUM.ok) return makeHuman(look);
   const root = new THREE.Group();
   const parts = {};
   A.character.updateMatrixWorld(true);
@@ -207,7 +215,7 @@ export function recolor(person, look) {
   const old = person.root;
   m.root.position.copy(old.position); m.root.rotation.copy(old.rotation); m.root.scale.copy(old.scale);
   old.parent.add(m.root); old.parent.remove(old);
-  person.root = m.root; person.parts = m.parts; person.look = look;
+  person.root = m.root; person.parts = m.parts; person.look = m.look || look; person.rig = m.rig || null;
   const w = person.weapon;
   person.weaponMesh = null;
   person.setWeapon(w);
